@@ -162,8 +162,8 @@ h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.
 .adv p{margin:0;color:#45435f}
 .plate{display:flex;gap:16px;align-items:center;background:var(--paper);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
-.tabbar nav{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-.tabbar a{position:relative;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;font-size:12px;font-weight:800;color:var(--muted)}
+.tabbar nav{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+.tabbar a{position:relative;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;font-size:11.5px;font-weight:800;color:var(--muted)}
 .tabbar a .i{font-size:22px;line-height:1;filter:grayscale(1);opacity:.6}
 .tabbar a.on{color:var(--pri)}
 .tabbar a.on .i{filter:none;opacity:1}
@@ -171,6 +171,11 @@ h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.
 .toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-weight:700;font-size:15px;z-index:80;animation:fade .2s;white-space:nowrap}
 .empty{text-align:center;padding:30px 10px;color:var(--muted)}
 .empty .e{font-size:50px}
+.lvl{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:2px 8px;margin-bottom:4px}
+.lvl.no{background:#ffe1dc;color:#b03a26}.lvl.wait{background:var(--sun-l);color:#8a5a00}.lvl.lim{background:var(--pri-l);color:var(--pri)}.lvl.ok{background:var(--mint-l);color:#1d7a5e}
+.av-sec{font-size:21px;margin:22px 0 10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.avoid-link{display:flex;gap:14px;align-items:center;background:#ffe1dc;border-radius:var(--r);padding:14px 16px;margin-top:14px;text-decoration:none}
 footer.credit{text-align:center;padding:10px 18px 20px}
 </style>
 </head>
@@ -181,6 +186,7 @@ footer.credit{text-align:center;padding:10px 18px 20px}
   <a href="#/recipes" data-t="recipes"><span class="i">📖</span>Recipes</a>
   <a href="#/week" data-t="week"><span class="i">📅</span>Week</a>
   <a href="#/shop" data-t="shop"><span class="i">🛒</span>Shopping</a>
+  <a href="#/avoid" data-t="avoid"><span class="i">⚠️</span>Avoid</a>
   <a href="#/tips" data-t="tips"><span class="i">💡</span>Tips</a>
 </nav></div>
 <div id="layer"></div>
@@ -254,6 +260,7 @@ function route(){
   else if(p[0]==='week'){tab='week';week()}
   else if(p[0]==='shop'){tab='shop';shop()}
   else if(p[0]==='tips'){tab='tips';advice()}
+  else if(p[0]==='avoid'){tab='avoid';avoid()}
   else if(p[0]==='favorites'){favorites()}
   else home();
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
@@ -280,6 +287,7 @@ function home(){
    <div class="sec-h"><h2>Dinners, step by step</h2><button onclick="location.hash='#/category/middag'">See all</button></div>
    <div class="row">${dinners.map(card).join('')}</div>
    <div class="tip"><div class="ic">${tip[0]}</div><div><b>${tip[1]}</b><span class="muted">${tip[2]}</span></div></div>
+   <a class="avoid-link" href="#/avoid"><span style="font-size:28px">⚠️</span><span><b>Foods to avoid, ages 1–6</b><br><span class="muted small">Choking risks, raw foods, rice drinks and more</span></span></a>
    <div class="sec-h"><h2>Quick snacks</h2><button onclick="location.hash='#/category/snabba-mellis'">See all</button></div>
    <div class="row">${snacks.map(card).join('')}</div>
    ${favList.length?`<div class="sec-h"><h2>Your favorites</h2><button onclick="location.hash='#/favorites'">See all</button></div><div class="row">${favList.slice(0,10).map(card).join('')}</div>`:''}
@@ -537,6 +545,43 @@ function advice(){
      <div><b>The plate model</b><br><span class="small"><span style="color:#3fb28f">■</span> Veg & fruit – the biggest part<br><span style="color:#e09a2a">■</span> Potatoes, pasta, grains, bread<br><span style="color:#ff7a6b">■</span> Fish, meat, eggs, beans</span></div></div>
    ${A.map(([i,h,p])=>`<div class="adv"><div class="ic">${i}</div><div><h3>${h}</h3><p>${p}</p></div></div>`).join('')}
    <p class="credit">Read more: <a href="https://www.livsmedelsverket.se/en" target="_blank" rel="noopener">Swedish Food Agency</a> · <a href="https://www.1177.se/barn--gravid/att-ta-hand-om-barn/mat-och-dryck-for-barn/barnets-mat-1-6-ar/" target="_blank" rel="noopener">1177 – children's food 1–6 (Swedish)</a>. These tips don't replace personal advice.</p>
+  </div>`;
+}
+
+function avoid(){
+  const L={no:'Avoid',wait:'Wait / prepare safely',lim:'Limit',ok:'OK with care'};
+  const S=[
+   ['🚫','Avoid completely',[
+    ['no','🥛','Unpasteurized (raw) milk and cheese made from it','Can carry bacteria that cause severe diarrhea and kidney damage. It isn\'t sold in shops but can be found on farms.'],
+    ['no','🥩','Raw or undercooked meat and mince','Can carry harmful bacteria. Cook mince and chicken all the way through – no pink or red parts.'],
+    ['no','🍚','Rice drinks and rice cakes','Contain relatively high levels of arsenic. Not recommended for children under 6.']]],
+   ['🥜','Choking risks – wait or prepare safely',[
+    ['wait','🥜','Whole nuts, almonds and peanuts','Can get stuck in the windpipe. For the youngest, use nut butter, ground nuts or very small pieces.'],
+    ['wait','🍇','Whole grapes','Same choking risk. Cut them lengthwise into quarters or smaller.'],
+    ['wait','🍅','Other round, firm foods','Cherry tomatoes, sausages, blueberries for the very youngest and hard raw veg are safer cut lengthwise or cooked soft. Popcorn and hard sweets are best avoided for little ones.']]],
+   ['🐟','Fish – choose wisely',[
+    ['lim','🐟','Baltic herring and wild Baltic salmon or trout','Can contain dioxins and PCBs. Children should eat these at most 2–3 times a year. Farmed salmon from the shop isn\'t covered by this advice.'],
+    ['lim','🎣','Large predatory lake fish','Pike, perch, pikeperch and burbot can contain mercury. Check the Swedish Food Agency\'s advice, especially for fish you catch yourself.'],
+    ['ok','✅','Most other fish','Fish is great for kids – aim for 2–3 times a week and vary the kinds.']]],
+   ['🍬','Limit',[
+    ['lim','🍪','Added sugar','Sweets, ice cream, cookies, cakes, jam, flavored yogurt, sweetened cereals and drinks give lots of energy but little nutrition, can crowd out real food, cause cavities and raise the risk of overweight. Raw sugar is the same as regular sugar.'],
+    ['lim','🍭','Sweets and snacks','Save them for parties, weekends or Saturday sweets. A little is fine if your child otherwise eats varied, regular meals.'],
+    ['lim','🧃','Juice, cordial and "light" or sugar-free drinks','Even without sugar they teach a taste for sweetness. Water is best – flavor it with cucumber, lemon, lime or raspberries.'],
+    ['lim','🧂','Salt','Kids need little salt. Use iodized salt sparingly and season with herbs and spices instead.'],
+    ['lim','🥓','Saturated and trans fats','Bacon, sausages, cream, butter, cheese, chocolate and pastries are less good. Choose lean dairy and use rapeseed oil or soft margarine.']]],
+   ['💧','Drinks & water',[
+    ['ok','🥛','Plant drinks (oat, almond etc.)','Fine from age 1 as part of the diet – choose ones fortified with vitamins and minerals. Never rice drink under 6.'],
+    ['lim','🚰','Tap water that has stood in the pipes','High copper levels can cause diarrhea. Let the tap run until the water is cold before using it for your child.'],
+    ['lim','🏡','Water from a private well','Have the quality checked – contact your municipality.']]],
+   ['🩺','Allergies & reactions',[
+    ['ok','🥚','Egg and milk allergy','The most common allergies in small children. They usually pass – many can eat egg and milk by about age 4.'],
+    ['ok','🔴','A reaction isn\'t always an allergy','A rash around the mouth or an upset tummy can happen without allergy. Contact your child health clinic (BVC) rather than cutting out foods on your own.'],
+    ['ok','🍯','Honey','Not for babies under 1, but fine from age 1 – recipes in this app list it as optional.']]]];
+  app.innerHTML=`<div class="view"><h1 style="font-size:28px">Foods to avoid, ages 1–6</h1>
+   <p class="muted" style="margin:6px 0 12px">What to skip, limit or prepare extra carefully – summarized from 1177 and the Swedish Food Agency.</p>
+   <div class="legend">${Object.entries(L).map(([k,v])=>`<span class="lvl ${k}">${v}</span>`).join('')}</div>
+   ${S.map(([ic,h,items])=>`<h2 class="av-sec">${ic} ${h}</h2>${items.map(([lv,i,t,p])=>`<div class="adv"><div class="ic">${i}</div><div><span class="lvl ${lv}">${L[lv]}</span><h3>${t}</h3><p>${p}</p></div></div>`).join('')}`).join('')}
+   <p class="credit">Sources: <a href="https://www.1177.se/Stockholm/barn--gravid/att-ta-hand-om-barn/mat-och-dryck-for-barn/barnets-mat-1-6-ar/" target="_blank" rel="noopener">1177 – Barnets mat och dryck 1–6 år</a> · <a href="https://www.livsmedelsverket.se/en" target="_blank" rel="noopener">Swedish Food Agency</a>. General guidance only – ask your child health clinic (BVC) if you're unsure.</p>
   </div>`;
 }
 
