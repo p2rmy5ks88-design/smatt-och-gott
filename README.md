@@ -1,13 +1,13 @@
-# Smått & Gott – barnmat 2–6 år
+# Little Plates – kids' food 2–6
 
-En mobilvänlig webbapp (PWA) med enkla recept steg för steg, veckoplan och inköpslista för barn 2–6 år.
+A mobile-friendly web app (installable PWA) with simple step-by-step recipes, a weekly meal plan and a shopping list for children aged 2–6.
 
-- **Recept** i kategorierna Börja med plockmat, Fika, Frukost, Julrecept, Lunch, Mellanmål, Middag, Recept till utflykten, Snabb middag, Snabba mellis och Veckopreppa.
-- **Steg-för-steg-läge** med timer och skärmen tänd.
-- **Veckoplan** med automatiskt förslag (fisk 2–3 ggr/vecka, vegetariskt).
-- **Inköpslista** från veckoplanen.
-- **Kostråd** baserade på Livsmedelsverket och 1177.
+- **Recipes** in 11 categories: dinner, quick dinners, lunch, breakfast, snacks, quick snacks, meal prep, picnic & outings, treats & baking, first finger foods and Christmas.
+- **Cooking mode** – one step at a time, with timers and the screen kept awake.
+- **Week plan** with a one-tap suggestion (fish 2–3 times a week, vegetarian days).
+- **Shopping list** generated from the week plan.
+- **Nutrition tips** based on Swedish public health advice (Swedish Food Agency, 1177).
 
-Recept och bilder märkta Knatteplock kommer från [knatteplock.se](https://www.knatteplock.se/pages/recept/middag).
+Recipe ideas and photos marked "Swedish site" come from [Knatteplock](https://www.knatteplock.se/pages/recept/middag), translated to English.
 
 Live: https://p2rmy5ks88-design.github.io/smatt-och-gott/
