@@ -180,6 +180,7 @@ modules:
       - -DENABLE_LLVM=OFF
       - -DENABLE_CLI_TOOL=OFF
       - -DENABLE_BLUEZ=OFF
+      - -DENABLE_EVDEV=OFF   # libevdev isn't in the runtime; controllers go through SDL
       - -DUSE_UPNP=OFF
       - -DDISTRIBUTOR=DeckPlay
     sources:
