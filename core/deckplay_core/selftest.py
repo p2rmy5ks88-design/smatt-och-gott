@@ -117,9 +117,11 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
         checks.append(library_check(f"{exe} libraries", bin_path, libdir, run))
         if has_display():  # on the Deck: really start it
             code, out = _run([exe, probe], run=run)
+            # PCSX2 prints its help and exits with code 1: printing it proves it started.
+            started = code == 0 or (exe == "pcsx2-qt" and "-fullscreen" in out)
             first = next((line for line in out.splitlines() if line.strip()), "")
-            checks.append(Check(f"{exe} starts", code == 0,
-                                first[:120] if code == 0 else f"exit {code}: {out[-300:]}"))
+            checks.append(Check(f"{exe} starts", started,
+                                first[:120] if started else f"exit {code}: {out[-300:]}"))
     return checks
 
 

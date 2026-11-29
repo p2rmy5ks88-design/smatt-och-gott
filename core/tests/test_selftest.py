@@ -99,3 +99,17 @@ def test_packaged_cores_listed_once():
     cores = packaged_cores()
     assert "fceumm_libretro.so" in cores and "mednafen_psx_libretro.so" in cores
     assert cores.count("gambatte_libretro.so") == 1 and cores.count("genesis_plus_gx_libretro.so") == 1
+
+
+def test_pcsx2_help_with_exit_1_counts_as_started(tmp_path, monkeypatch):
+    monkeypatch.setenv("DISPLAY", ":0")
+    lib, auto = _env(tmp_path)
+
+    def run(cmd, **kw):
+        if cmd[0] == "pcsx2-qt":
+            return subprocess.CompletedProcess(cmd, 1, "  -fullscreen: Enters fullscreen mode\n", "")
+        return subprocess.CompletedProcess(cmd, 0, "ok\n", "")
+
+    checks = run_selftest(Layout(tmp_path / "home"), which=lambda n: str(tmp_path / "bin" / n),
+                          run=run, libretro_dir=lib, autoconfig_dir=auto)
+    assert next(c for c in checks if c.name == "pcsx2-qt starts").ok
