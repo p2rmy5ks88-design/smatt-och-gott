@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [steamdeck-emulator]
+  pull_request:
+    branches: [steamdeck-emulator]
+  workflow_dispatch:
+
+jobs:
+  legal-check:
+    name: No firmware, BIOS, keys or games
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if forbidden files are committed
+        run: |
+          bad=$(git ls-files | grep -iE '\.(pup|bin|rom|keys|iso|chd|nsp|xci|nro|rvz|wbfs|pkg)$|(^|/)(prod|title)\.keys$' \
+                | grep -v '^games/' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These files must not be in the repo:"; echo "$bad"; exit 1
+          fi
+          echo "OK"
+
+  test:
+    name: Core tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -v
+
+  flatpak:
+    name: Flatpak build
+    needs: [legal-check, test]
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+        with:
+          bundle: deckplay.flatpak
+          manifest-path: flatpak/io.github.p2rmy5ks88_design.DeckPlay.yml
+          cache-key: flatpak-builder-${{ github.sha }}

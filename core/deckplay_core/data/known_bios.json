@@ -1,0 +1,16 @@
+{
+  "_comment": "MD5 hashes used to recognise BIOS files the user dumped from their own consoles. Hashes only: never add the files. Entries with verified=false must be checked against emulator documentation before release.",
+  "bios": [
+    {"system": "psx", "file": "scph5501.bin", "region": "US", "required": true,  "md5": "490f666e1afb15b7362b406ed1cea246", "verified": false},
+    {"system": "psx", "file": "scph5500.bin", "region": "JP", "required": false, "md5": "8dd7d5296a650fac7319bce665a6a53c", "verified": false},
+    {"system": "psx", "file": "scph5502.bin", "region": "EU", "required": false, "md5": "32736f17079d0b2b7024407c39bd3050", "verified": false},
+    {"system": "psx", "file": "scph1001.bin", "region": "US", "required": false, "md5": "924e392ed05558ffdb115408c263dccf", "verified": false},
+    {"system": "psx", "file": "scph7001.bin", "region": "US", "required": false, "md5": "1e68c231d0896b7eadcad1d7d8e76129", "verified": false},
+    {"system": "gba", "file": "gba_bios.bin", "region": "",   "required": false, "md5": "a860e8c0b6d573d191e4ec7db1b1e4f6", "verified": false},
+    {"system": "nds", "file": "bios7.bin",    "region": "",   "required": false, "md5": "df692a80a5b1bc90728bc3dfc76cd948", "verified": false},
+    {"system": "nds", "file": "bios9.bin",    "region": "",   "required": false, "md5": "a392174eb3e572fed6447e956bde4b25", "verified": false},
+    {"system": "segacd", "file": "bios_CD_U.bin", "region": "US", "required": true,  "md5": "2efd74e3232ff260e371b99f84024f7f", "verified": false},
+    {"system": "segacd", "file": "bios_CD_E.bin", "region": "EU", "required": false, "md5": "e66fa1dc5820d254611fdcdba0662372", "verified": false},
+    {"system": "segacd", "file": "bios_CD_J.bin", "region": "JP", "required": false, "md5": "278a9397d192149e84e820ac621a8edd", "verified": false}
+  ]
+}

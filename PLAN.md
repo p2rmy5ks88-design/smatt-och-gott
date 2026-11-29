@@ -30,7 +30,7 @@ setup wizard be close to plug and play without us redistributing anything:
 
 - The wizard shows a **"Download official firmware from Sony"** button. With the user's
   OK, it downloads straight from Sony's own servers onto the user's device, checks the
-  hash against `core/firmware/known_firmware.json`, then installs it into RPCS3 / Vita3K.
+  hash against `core/deckplay_core/data/known_firmware.json`, then installs it into RPCS3 / Vita3K.
 - If the user already has the file, "Import from file" does the same check and install.
 - Before 1.0: re-check Sony's download terms and that the URLs are stable; fall back to
   opening Sony's page in the browser if direct download isn't allowed.
@@ -76,10 +76,11 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ### Phase 0 — Foundations (week 1–2)
 - [ ] Confirm the final project name and check for trademark clashes
-- [ ] Repo layout: `app/` (Godot), `core/` (service), `decky/`, `flatpak/`, `docs/`, `games/`
-- [ ] License the project (GPL-3.0, compatible with the bundled emulators)
-- [ ] GitHub Actions: lint + test + build artifact on every push to this branch
-- [ ] Write `CONTRIBUTING.md` including the legal ground rules above
+- [x] Repo layout: `app/` (Godot), `core/` (service), `decky/`, `flatpak/`, `docs/`, `games/`
+- [x] License the project (GPL-3.0, compatible with the bundled emulators)
+- [x] GitHub Actions: lint + test + build artifact on every push to this branch
+- [x] Write `CONTRIBUTING.md` including the legal ground rules above
+- [ ] Confirm the Flatpak builds in CI (first run) and installs on a Deck
 - [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
 
 ### Phase 1 — Packaging spike: prove the hard systems (week 2–4)
@@ -91,17 +92,17 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** a written go/no-go for each of PS3, 360 and Switch is in `docs/decisions/`
 
 ### Phase 2 — Core service (week 4–8)
-- [ ] Shared folder layout: `~/DeckPlay/{roms,bios,saves,states,screenshots}`, SD card auto-detect
+- [x] Shared folder layout: `~/DeckPlay/{roms,bios,saves,states,screenshots}`, SD card auto-detect
 - [ ] Config writer per emulator: paths, controller profile, hotkeys, resolution presets
-- [ ] **BIOS/keys import wizard:** scan a folder/USB/SD → hash-match → copy to the right place → report what's missing
+- [~] **BIOS/keys import wizard:** scan a folder/USB/SD → hash-match → copy to the right place → report what's missing
 - [ ] **Official firmware download:** PS3 + Vita firmware from Sony's servers → hash check → install (see "Firmware Sony publishes itself")
-- [x] Hash list for PS3 4.92 and Vita 3.74 firmware in `core/firmware/known_firmware.json`
+- [x] Hash list for PS3 4.92 and Vita 3.74 firmware in `core/deckplay_core/data/known_firmware.json`
 - [ ] **Player-1 fix:** when docked and an external pad is connected, make it P1 automatically
 - [ ] **Unified hotkeys:** map one scheme (save/load state, menu, fast-forward, exit) onto every emulator; document gaps
 - [ ] **Auto-backup** saves + states before every update; keep the last 5
 - [ ] **Rollback:** restore the previous component version + backup in one action
 - [ ] **Safe-mode launch:** run a game with default settings without deleting user settings
-- [ ] Unit tests for config writers and the hash matcher
+- [~] Unit tests for config writers and the hash matcher
 - [ ] **Done when:** a fresh install + user BIOS folder → every system boots a test file with zero manual steps
 
 ### Phase 3 — Launcher UI (week 6–12, overlaps Phase 2)

@@ -15,3 +15,8 @@ title.keys
 bios/
 firmware/*.PUP
 roms/
+
+# Python build output
+__pycache__/
+*.egg-info/
+.pytest_cache/

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deckplay-core"
+version = "0.1.0"
+description = "Core service for DeckPlay: folder layout, BIOS and firmware checks"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+deckplay-core = "deckplay_core.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["deckplay_core*"]
+
+[tool.setuptools.package-data]
+deckplay_core = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

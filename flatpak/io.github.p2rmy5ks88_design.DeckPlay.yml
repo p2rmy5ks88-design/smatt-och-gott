@@ -1,0 +1,38 @@
+# DeckPlay Flatpak. Phase 0: packages the core service only.
+# Emulators (RetroArch, RPCS3, ...) are added as modules in Phase 1.
+app-id: io.github.p2rmy5ks88_design.DeckPlay
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: deckplay-core
+
+finish-args:
+  # Shared DeckPlay folder and SD cards / USB drives (SteamOS mounts them in /run/media)
+  - --filesystem=~/DeckPlay:create
+  - --filesystem=/run/media
+  # Official firmware downloads from Sony and cloud sync (later phases)
+  - --share=network
+  # Graphics, audio, controllers for the launcher and emulators
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=all
+  - --share=ipc
+
+modules:
+  - name: deckplay-core
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/deckplay /app/bin
+      - cp -r deckplay_core /app/lib/deckplay/
+      - install -Dm755 deckplay-core.sh /app/bin/deckplay-core
+    sources:
+      - type: dir
+        path: ../core
+        skip:
+          - tests
+      - type: script
+        dest-filename: deckplay-core.sh
+        commands:
+          - export PYTHONPATH=/app/lib/deckplay
+          - exec python3 -m deckplay_core.cli "$@"
