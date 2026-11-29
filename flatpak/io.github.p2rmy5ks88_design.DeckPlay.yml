@@ -1,5 +1,6 @@
-# DeckPlay Flatpak. Phase 0: packages the core service only.
-# Emulators (RetroArch, RPCS3, ...) are added as modules in Phase 1.
+# DeckPlay Flatpak.
+# Phase 1: core service + RetroArch (with NES core) + RPCS3 (PS3).
+# Every emulator source is pinned to an exact commit or checksum.
 app-id: io.github.p2rmy5ks88_design.DeckPlay
 runtime: org.freedesktop.Platform
 runtime-version: '25.08'
@@ -20,6 +21,52 @@ finish-args:
   - --share=ipc
 
 modules:
+  # --- RetroArch: multi-system frontend for the retro consoles ---------------
+  - name: retroarch
+    buildsystem: autotools
+    no-autogen: true
+    config-opts:
+      - --disable-qt
+      - --disable-ffmpeg
+      - --disable-discord
+    sources:
+      - type: git
+        url: https://github.com/libretro/RetroArch.git
+        tag: v1.22.2
+        commit: 69a4f0ea1e8aaf442ae4858f2e7f2b31a1776576
+
+  # --- RetroArch cores (one per system, added as they're tested) -------------
+  - name: libretro-fceumm   # NES
+    buildsystem: simple
+    build-commands:
+      - make -f Makefile.libretro -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm644 fceumm_libretro.so /app/lib/libretro/fceumm_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/libretro-fceumm.git
+        commit: fb919fb6fa881aaa6279b765d480220579e5c606
+
+  # --- RPCS3: PS3. Official Linux build, unpacked from its AppImage -----------
+  - name: rpcs3
+    only-arches: [x86_64]
+    buildsystem: simple
+    build-commands:
+      - chmod +x rpcs3.AppImage
+      - ./rpcs3.AppImage --appimage-extract > /dev/null
+      - mkdir -p /app/rpcs3
+      - cp -a squashfs-root/. /app/rpcs3/
+      - install -Dm755 rpcs3.sh /app/bin/rpcs3
+    sources:
+      - type: file
+        url: https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-e53ac18f8ddd4cfd0e92a57d15740d4170c1e744/rpcs3-v0.0.43-20372-e53ac18f_linux64.AppImage
+        sha256: 25c9168923ddca49edbb1de6cb2a1ac8e12621d38617e513a96ab3dfe35696f1
+        dest-filename: rpcs3.AppImage
+      - type: script
+        dest-filename: rpcs3.sh
+        commands:
+          - exec /app/rpcs3/AppRun "$@"
+
+  # --- DeckPlay core service --------------------------------------------------
   - name: deckplay-core
     buildsystem: simple
     build-commands:

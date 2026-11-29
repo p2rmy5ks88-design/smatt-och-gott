@@ -4,6 +4,7 @@
   deckplay-core storage              list SD cards / USB drives
   deckplay-core scan PATH [--install]   find BIOS dumps in PATH
   deckplay-core firmware FILE [--install]  check a PS3 / Vita firmware file
+  deckplay-core launch ROM [--system S] [--dry-run]  start a game
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 from . import __version__
 from .bios import BiosDB
 from .firmware import FirmwareDB
+from .launch import Launcher
 from .paths import Layout, find_removable_storage
 
 
@@ -75,6 +77,17 @@ def cmd_firmware(args, layout: Layout) -> int:
     return 0 if result.ok else 1
 
 
+def cmd_launch(args, layout: Layout) -> int:
+    launcher = Launcher.load(layout)
+    plan = launcher.plan(args.rom, args.system)
+    if args.dry_run or not plan.ok:
+        text = " ".join(plan.command) if plan.ok else "Can't start this game:\n  " + \
+            "\n  ".join(plan.problems)
+        _out(args, plan.as_dict(), text)
+        return 0 if plan.ok else 3
+    return Launcher.run(plan)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="deckplay-core")
     p.add_argument("--version", action="version", version=__version__)
@@ -83,6 +96,10 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
     sub.add_parser("storage")
+    l = sub.add_parser("launch")
+    l.add_argument("rom")
+    l.add_argument("--system", help="e.g. nes, ps3 (default: guess from folder/extension)")
+    l.add_argument("--dry-run", action="store_true", help="show the command without running it")
     s = sub.add_parser("scan")
     s.add_argument("path")
     s.add_argument("--install", action="store_true")
@@ -92,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     layout = Layout(Path(args.home)) if args.home else Layout.default()
-    handlers = {"init": cmd_init, "storage": cmd_storage, "scan": cmd_scan,
+    handlers = {"init": cmd_init, "storage": cmd_storage, "scan": cmd_scan, "launch": cmd_launch,
                 "firmware": cmd_firmware}
     try:
         return handlers[args.cmd](args, layout)

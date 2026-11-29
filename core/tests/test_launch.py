@@ -1,0 +1,74 @@
+import json
+
+from deckplay_core.cli import main
+from deckplay_core.launch import Launcher
+from deckplay_core.paths import Layout
+
+
+def _setup(tmp_path, monkeypatch, installed=("retroarch", "rpcs3")):
+    layout = Layout(tmp_path / "home")
+    layout.create()
+    cores = tmp_path / "cores"
+    cores.mkdir()
+    (cores / "fceumm_libretro.so").write_bytes(b"")
+    monkeypatch.setenv("DECKPLAY_LIBRETRO_DIR", str(cores))
+    which = lambda name: f"/app/bin/{name}" if name in installed else None
+    return layout, cores, Launcher.load(layout, which=which)
+
+
+def test_nes_game_builds_retroarch_command(tmp_path, monkeypatch):
+    layout, cores, launcher = _setup(tmp_path, monkeypatch)
+    rom = tmp_path / "homebrew.nes"
+    rom.write_bytes(b"NES\x1a")
+    plan = launcher.plan(rom)
+    assert plan.ok, plan.problems
+    assert plan.command == ["retroarch", "-L", f"{cores}/fceumm_libretro.so", str(rom)]
+
+
+def test_folder_decides_system_over_extension(tmp_path, monkeypatch):
+    layout, _, launcher = _setup(tmp_path, monkeypatch)
+    game = layout.roms / "ps3" / "MYGAME" / "PS3_GAME" / "USRDIR" / "EBOOT.BIN"
+    game.parent.mkdir(parents=True)
+    game.write_bytes(b"")
+    assert launcher.guess_system(game) == "ps3"
+    assert launcher.guess_system(tmp_path / "game.iso") is None  # ambiguous: ps2/gc/360
+
+
+def test_ps3_without_firmware_explains_what_to_do(tmp_path, monkeypatch):
+    layout, _, launcher = _setup(tmp_path, monkeypatch)
+    game = tmp_path / "EBOOT.BIN"
+    game.write_bytes(b"")
+    plan = launcher.plan(game, "ps3")
+    assert not plan.ok and "firmware" in plan.problems[0]
+    (layout.firmware / "ps3").mkdir(parents=True)
+    (layout.firmware / "ps3" / "PS3UPDAT.PUP").write_bytes(b"x")
+    assert launcher.plan(game, "ps3").ok
+
+
+def test_unpackaged_and_missing_things_are_reported(tmp_path, monkeypatch):
+    layout, cores, launcher = _setup(tmp_path, monkeypatch, installed=())
+    rom = tmp_path / "x.nes"
+    rom.write_bytes(b"")
+    assert any("retroarch emulator is missing" in p for p in launcher.plan(rom).problems)
+    (cores / "fceumm_libretro.so").unlink()
+    _, _, launcher = _setup(tmp_path / "b", monkeypatch)
+    (tmp_path / "b" / "cores" / "fceumm_libretro.so").unlink()
+    assert any("Missing RetroArch core" in p for p in launcher.plan(rom).problems)
+    switch = tmp_path / "g.nsp"
+    switch.write_bytes(b"")
+    assert any("isn't included" in p for p in launcher.plan(switch).problems)
+    assert not launcher.plan(tmp_path / "missing.nes").ok
+
+
+def test_cli_launch_dry_run(tmp_path, monkeypatch, capsys):
+    cores = tmp_path / "cores"
+    cores.mkdir()
+    (cores / "fceumm_libretro.so").write_bytes(b"")
+    monkeypatch.setenv("DECKPLAY_LIBRETRO_DIR", str(cores))
+    rom = tmp_path / "x.nes"
+    rom.write_bytes(b"")
+    code = main(["--home", str(tmp_path / "h"), "--json", "launch", str(rom), "--dry-run"])
+    data = json.loads(capsys.readouterr().out)
+    # retroarch isn't installed on the test machine, so this reports the problem
+    assert data["system"] == "nes"
+    assert code == (0 if data["ok"] else 3)

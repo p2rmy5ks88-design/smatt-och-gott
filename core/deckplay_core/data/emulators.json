@@ -1,0 +1,15 @@
+{
+  "_comment": "How each system is launched. {libretro} = folder with RetroArch cores, {rom} = game path. 'packaged' = shipped in the Flatpak yet.",
+  "systems": {
+    "nes":     {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/fceumm_libretro.so", "{rom}"], "extensions": [".nes", ".fds", ".unf"]},
+    "snes":    {"emulator": "retroarch", "packaged": false, "args": ["-L", "{libretro}/snes9x_libretro.so", "{rom}"], "extensions": [".sfc", ".smc"]},
+    "gba":     {"emulator": "retroarch", "packaged": false, "args": ["-L", "{libretro}/mgba_libretro.so", "{rom}"], "extensions": [".gba"]},
+    "genesis": {"emulator": "retroarch", "packaged": false, "args": ["-L", "{libretro}/genesis_plus_gx_libretro.so", "{rom}"], "extensions": [".md", ".gen", ".smd"]},
+    "psx":     {"emulator": "duckstation", "packaged": false, "args": ["-batch", "--", "{rom}"], "extensions": [".cue", ".chd", ".m3u"], "needs_bios": true},
+    "ps2":     {"emulator": "pcsx2", "packaged": false, "args": ["-batch", "--", "{rom}"], "extensions": [".iso", ".chd"], "needs_bios": true},
+    "ps3":     {"emulator": "rpcs3", "packaged": true,  "args": ["--no-gui", "{rom}"], "extensions": [".bin", ".self", ".elf", ""], "needs_firmware": "ps3"},
+    "gc":      {"emulator": "dolphin-emu", "packaged": false, "args": ["-b", "-e", "{rom}"], "extensions": [".iso", ".rvz", ".gcm"]},
+    "xbox360": {"emulator": "xenia", "packaged": false, "args": ["{rom}"], "extensions": [".iso", ".xex"], "status": "go/no-go pending"},
+    "switch":  {"emulator": "switch-emu", "packaged": false, "args": ["{rom}"], "extensions": [".nsp", ".xci", ".nro"], "status": "go/no-go pending", "needs_keys": true}
+  }
+}
