@@ -6,6 +6,8 @@
   deckplay-core firmware FILE [--install]  check a PS3 / Vita firmware file
   deckplay-core launch ROM [--system S] [--safe] [--dry-run]  start a game
   deckplay-core configure | hotkeys | backup [--list] | restore NAME
+  deckplay-core firmware-download ps3|psvita|psvita-font [--yes]
+  deckplay-core versions | rollback COMMIT --yes
 """
 
 from __future__ import annotations
@@ -21,6 +23,8 @@ from .firmware import FirmwareDB
 from . import configs
 from .backup import backup_if_new_version, create_backup, list_backups, restore_backup
 from .controllers import is_docked, list_joysticks, player_order
+from .download import DownloadError, download_firmware
+from . import rollback as rollback_mod
 from .launch import Launcher
 from .paths import Layout, find_removable_storage
 
@@ -84,16 +88,70 @@ def cmd_firmware(args, layout: Layout) -> int:
     return 0 if result.ok else 1
 
 
+def cmd_firmware_download(args, layout: Layout) -> int:
+    if not args.yes:
+        if args.json or not sys.stdin.isatty():
+            raise ValueError("Downloading needs the user's OK: pass --yes.")
+        answer = input(f"Download {args.target} firmware from Sony's servers now? [y/N] ")
+        if answer.strip().lower() not in ("y", "yes"):
+            print("Cancelled.")
+            return 1
+
+    def progress(done, total):
+        if not args.json and total:
+            print(f"\r  {done * 100 // total}%", end="", file=sys.stderr, flush=True)
+
+    try:
+        result = download_firmware(args.target, layout, progress=progress)
+    except (DownloadError, OSError) as e:
+        _out(args, {"ok": False, "error": str(e)}, f"Download failed: {e}")
+        return 1
+    data = {"ok": True, **result.as_dict()}
+    text = f"\nInstalled official {result.system} firmware {result.version} to {result.path}"
+    if result.system == "ps3":
+        data["emulator_install"] = FirmwareDB.install_into_emulator(result.path)
+        text += f"\nRPCS3 firmware install: {data['emulator_install']}"
+    _out(args, data, text)
+    return 0
+
+
+def cmd_versions(args, layout: Layout) -> int:
+    try:
+        versions = rollback_mod.list_versions()
+    except RuntimeError as e:
+        _out(args, {"ok": False, "error": str(e)}, str(e))
+        return 1
+    _out(args, {"ok": True, "versions": [v.__dict__ for v in versions]},
+         "\n".join(f"{v.commit}  {v.date}  {v.subject}" for v in versions) or "No versions found")
+    return 0
+
+
+def cmd_rollback(args, layout: Layout) -> int:
+    if not args.yes:
+        raise ValueError("Going back to an older version needs the user's OK: pass --yes.")
+    safety = create_backup(layout, "before-rollback", extras=configs.extra_save_dirs())
+    try:
+        rollback_mod.rollback(args.commit)
+    except RuntimeError as e:
+        _out(args, {"ok": False, "error": str(e)}, str(e))
+        return 1
+    _out(args, {"ok": True, "commit": args.commit, "backup": str(safety) if safety else None},
+         f"DeckPlay rolled back to {args.commit[:12]}. Restart DeckPlay to use it."
+         + (f" Saves backed up as {safety.name}." if safety else ""))
+    return 0
+
+
 def _apply_configs(layout: Layout) -> dict:
     order = player_order(list_joysticks(), is_docked())
     path = configs.write_retroarch(layout, player_order=order)
-    return {"retroarch_cfg": str(path), "player_order": order}
+    rpcs3 = configs.write_rpcs3(layout)
+    return {"retroarch_cfg": str(path), "rpcs3_cfg": str(rpcs3), "player_order": order}
 
 
 def cmd_configure(args, layout: Layout) -> int:
     layout.create()
     data = _apply_configs(layout)
-    _out(args, data, f"Settings written to {data['retroarch_cfg']}\n"
+    _out(args, data, f"Settings written to {data['retroarch_cfg']} and {data['rpcs3_cfg']}\n"
                      f"Controller order (player 1 first): {data['player_order'] or 'none found'}")
     return 0
 
@@ -109,7 +167,7 @@ def cmd_backup(args, layout: Layout) -> int:
         items = [p.name for p in list_backups(layout)]
         _out(args, {"backups": items}, "\n".join(items) or "No backups yet")
         return 0
-    dest = create_backup(layout, "manual")
+    dest = create_backup(layout, "manual", extras=configs.extra_save_dirs())
     _out(args, {"backup": str(dest) if dest else None},
          f"Backed up to {dest}" if dest else "Nothing to back up yet")
     return 0
@@ -119,7 +177,7 @@ def cmd_restore(args, layout: Layout) -> int:
     if Path(args.name).name != args.name or not args.name.startswith("deckplay-"):
         raise ValueError("Use a backup name from `deckplay-core backup --list`.")
     path = layout.backups / args.name
-    safety = restore_backup(layout, path)
+    safety = restore_backup(layout, path, extras=configs.extra_save_dirs())
     _out(args, {"restored": str(path), "safety_backup": str(safety) if safety else None},
          f"Restored {path.name}" + (f" (previous state saved as {safety.name})" if safety else ""))
     return 0
@@ -135,7 +193,7 @@ def cmd_launch(args, layout: Layout) -> int:
         return 0 if plan.ok else 3
     for note in plan.notes:
         print(note, file=sys.stderr)
-    if plan.command[0] == "retroarch" and not args.safe:
+    if plan.command[0] in ("retroarch", "rpcs3") and not args.safe:
         _apply_configs(layout)  # picks up a controller plugged in since last time
     return Launcher.run(plan)
 
@@ -165,15 +223,24 @@ def main(argv: list[str] | None = None) -> int:
     f = sub.add_parser("firmware")
     f.add_argument("file")
     f.add_argument("--install", action="store_true")
+    d = sub.add_parser("firmware-download", help="get PS3 / PS Vita firmware from Sony")
+    d.add_argument("target", choices=["ps3", "psvita", "psvita-font"])
+    d.add_argument("--yes", action="store_true", help="agree to download without asking")
+    sub.add_parser("versions", help="list DeckPlay versions you can go back to")
+    rb = sub.add_parser("rollback", help="go back to an earlier DeckPlay version")
+    rb.add_argument("commit")
+    rb.add_argument("--yes", action="store_true")
     args = p.parse_args(argv)
 
     layout = Layout(Path(args.home)) if args.home else Layout.default()
     handlers = {"init": cmd_init, "storage": cmd_storage, "scan": cmd_scan, "launch": cmd_launch,
                 "firmware": cmd_firmware, "configure": cmd_configure, "hotkeys": cmd_hotkeys,
-                "backup": cmd_backup, "restore": cmd_restore}
+                "backup": cmd_backup, "restore": cmd_restore,
+                "firmware-download": cmd_firmware_download, "versions": cmd_versions,
+                "rollback": cmd_rollback}
     try:
         if args.cmd in ("init", "launch", "configure"):
-            backup_if_new_version(layout, __version__)
+            backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())
         return handlers[args.cmd](args, layout)
     except FileNotFoundError as e:
         print(f"Not found: {e.filename}", file=sys.stderr)

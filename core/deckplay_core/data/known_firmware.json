@@ -34,5 +34,28 @@
       "install": "Not used: PS4 is not a target system yet",
       "official_source": "Sony PS4 system software update page"
     }
-  ]
+  ],
+  "sony_sources": {
+    "_comment": "Sony's own update servers (plain HTTP, as Sony serves them). URLs must be re-checked on a Deck before release.",
+    "allowed_host_suffix": ".playstation.net",
+    "ps3": {
+      "update_list": "http://fus01.ps3.update.playstation.net/update/ps3/list/us/ps3-updatelist.txt",
+      "file": "PS3UPDAT.PUP",
+      "platform": "ps3",
+      "min_version": "4.92"
+    },
+    "psvita": {
+      "url": "http://dus01.psv.update.playstation.net/update/psv/image/2022_0209/rel_f2c7b12fe85496ec88a0391b514d6e3b/PSVUPDAT.PUP",
+      "file": "PSVUPDAT.PUP",
+      "platform": "psvita",
+      "min_version": "3.74"
+    },
+    "psvita-font": {
+      "url": "http://dus01.psp2.update.playstation.net/update/psp2/image/2022_0209/sd_59dcf059d3328fb67be7e51f8aa33418/PSP2UPDAT.PUP",
+      "file": "PSP2UPDAT.PUP",
+      "platform": "psvita",
+      "system": "psvita",
+      "min_version": null
+    }
+  }
 }

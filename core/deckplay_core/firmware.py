@@ -20,6 +20,7 @@ class FirmwareResult:
     system: str | None
     version: str | None
     entry: dict | None
+    method: str = "hash"      # "hash" = known fingerprint, "header" = Sony download, header-checked
 
     @property
     def ok(self) -> bool:
@@ -27,7 +28,7 @@ class FirmwareResult:
 
     def as_dict(self) -> dict:
         return {"path": str(self.path), "status": self.status, "system": self.system,
-                "version": self.version}
+                "version": self.version, "check": self.method}
 
 
 class FirmwareDB:

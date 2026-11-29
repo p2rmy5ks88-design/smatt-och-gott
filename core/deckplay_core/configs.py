@@ -107,3 +107,74 @@ def write_safe_retroarch(layout: Layout) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(merge_cfg("", retroarch_settings(layout)))
     return path
+
+
+# --- RPCS3 (PS3) -------------------------------------------------------------
+# RPCS3 keeps simple two-level YAML files. These helpers edit single keys line by line,
+# so no YAML library is needed inside the Flatpak and the rest of the file is untouched.
+
+def rpcs3_dir() -> Path:
+    return config_home() / "rpcs3"
+
+
+def set_yaml_key(text: str, section: str | None, key: str, value: str) -> str:
+    lines = text.splitlines()
+    if section is None:
+        for i, line in enumerate(lines):
+            if not line.startswith(" ") and line.split(":", 1)[0] == key and ":" in line:
+                lines[i] = f"{key}: {value}"
+                return "\n".join(lines) + "\n"
+        lines.append(f"{key}: {value}")
+        return "\n".join(lines) + "\n"
+
+    start = next((i for i, l in enumerate(lines) if l.rstrip() == f"{section}:"), None)
+    if start is None:
+        lines += [f"{section}:", f"  {key}: {value}"]
+        return "\n".join(lines) + "\n"
+    end = start + 1
+    while end < len(lines) and (lines[end].startswith(" ") or not lines[end].strip()):
+        end += 1
+    for i in range(start + 1, end):
+        stripped = lines[i].strip()
+        if lines[i].startswith("  ") and not lines[i].startswith("   ") \
+                and stripped.split(":", 1)[0] == key:
+            lines[i] = f"  {key}: {value}"
+            return "\n".join(lines) + "\n"
+    lines.insert(end, f"  {key}: {value}")
+    return "\n".join(lines) + "\n"
+
+
+RPCS3_SETTINGS = [
+    ("Miscellaneous", "Start games in fullscreen mode", "true"),
+    ("Miscellaneous", "Exit RPCS3 when process finishes", "true"),  # back to DeckPlay/Steam
+]
+
+
+def _atomic_write(path: Path, new: str) -> None:
+    old = path.read_text() if path.exists() else ""
+    if new != old:
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(new)
+        tmp.replace(path)
+
+
+def write_rpcs3(layout: Layout, folder: Path | None = None) -> Path:
+    folder = folder or rpcs3_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    cfg = folder / "config.yml"
+    text = cfg.read_text() if cfg.exists() else ""
+    for section, key, value in RPCS3_SETTINGS:
+        text = set_yaml_key(text, section, key, value)
+    _atomic_write(cfg, text)
+
+    games = layout.roms / "ps3"
+    games.mkdir(parents=True, exist_ok=True)
+    vfs = folder / "vfs.yml"
+    text = vfs.read_text() if vfs.exists() else ""
+    _atomic_write(vfs, set_yaml_key(text, None, "/games/", f"{games}/"))
+    return cfg
+
+
+def extra_save_dirs() -> dict[str, Path]:
+    """Emulator save folders outside ~/DeckPlay that backups must include."""
+    return {"ps3-savedata": rpcs3_dir() / "dev_hdd0" / "home" / "00000001" / "savedata"}

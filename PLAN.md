@@ -95,14 +95,14 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ### Phase 2 — Core service (week 4–8)
 - [x] Shared folder layout: `~/DeckPlay/{roms,bios,saves,states,screenshots}`, SD card auto-detect
-- [~] Config writer per emulator — RetroArch done (paths, hotkeys, player order, keeps user settings). To do: RPCS3, other emulators, resolution presets
+- [~] Config writer per emulator — RetroArch (paths, hotkeys, player order) and RPCS3 (fullscreen, exit to Steam, games folder) done, user settings kept. To do: emulators added later, resolution presets
 - [~] **BIOS/keys import wizard:** scan a folder/USB/SD → hash-match → copy to the right place → report what's missing
-- [~] **Official firmware download:** PS3 + Vita firmware from Sony's servers → hash check → install (see "Firmware Sony publishes itself"). Done: verify, install, hand-off to RPCS3. To do: the download step
+- [x] **Official firmware download:** `firmware-download ps3|psvita|psvita-font --yes` fetches from Sony's servers only, checks fingerprint or header + version, installs, hands PS3 firmware to RPCS3. Sony URLs still to confirm on a Deck (Sony now ships PS3 4.93)
 - [x] Hash list for PS3 4.92 and Vita 3.74 firmware in `core/deckplay_core/data/known_firmware.json`
 - [x] **Player-1 fix:** when docked and an external pad is connected, make it P1 automatically (RetroArch; verify on a Deck)
 - [~] **Unified hotkeys:** (scheme + RetroArch done, `deckplay-core hotkeys` shows them; other emulators to do) map one scheme (save/load state, menu, fast-forward, exit) onto every emulator; document gaps
-- [x] **Auto-backup** saves + states on first run of a new version; keep the last 5
-- [~] **Rollback:** save restore done (and undoable). To do: previous app version via `flatpak update --commit`
+- [x] **Auto-backup** saves + states (incl. PS3 saves) on first run of a new version; keep the last 5
+- [x] **Rollback:** save restore (undoable) + `versions` / `rollback COMMIT --yes` for earlier app versions (needs install from a Flatpak repo, not a single file)
 - [~] **Safe-mode launch:** done for RetroArch games (`launch --safe`); other emulators to do
 - [~] Unit tests for config writers and the hash matcher
 - [ ] **Done when:** a fresh install + user BIOS folder → every system boots a test file with zero manual steps

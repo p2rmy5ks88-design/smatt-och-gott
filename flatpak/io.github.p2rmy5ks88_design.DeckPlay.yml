@@ -19,6 +19,8 @@ finish-args:
   - --socket=pulseaudio
   - --device=all
   - --share=ipc
+  # Rollback to an earlier DeckPlay version runs `flatpak update --commit` on the host
+  - --talk-name=org.freedesktop.Flatpak
 
 modules:
   # --- RetroArch: multi-system frontend for the retro consoles ---------------

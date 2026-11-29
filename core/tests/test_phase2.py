@@ -195,3 +195,42 @@ def test_newest_backup_survives_pruning(tmp_path):
 
 def test_cli_restore_only_accepts_backup_names(tmp_path):
     assert main(["--home", str(tmp_path), "restore", "../../etc/passwd"]) == 4
+
+
+# --- RPCS3 settings & PS3 saves in backups ---------------------------------
+
+def test_set_yaml_key_edits_only_target():
+    text = "Core:\n  PPU Decoder: Recompiler (LLVM)\nMiscellaneous:\n  Start games in fullscreen mode: false\n  Other: 1\nVideo:\n  Renderer: Vulkan\n"
+    out = configs.set_yaml_key(text, "Miscellaneous", "Start games in fullscreen mode", "true")
+    assert "  Start games in fullscreen mode: true" in out and "  Other: 1" in out
+    assert "PPU Decoder: Recompiler (LLVM)" in out and "Renderer: Vulkan" in out
+    out = configs.set_yaml_key(out, "Miscellaneous", "Exit RPCS3 when process finishes", "true")
+    lines = out.splitlines()
+    assert lines.index("  Exit RPCS3 when process finishes: true") < lines.index("Video:")
+    assert configs.set_yaml_key("", "New", "k", "v") == "New:\n  k: v\n"
+    assert configs.set_yaml_key("/games/: old/\n", None, "/games/", "new/") == "/games/: new/\n"
+
+
+def test_write_rpcs3(tmp_path):
+    layout = Layout(tmp_path / "home")
+    folder = tmp_path / "rpcs3"
+    cfg = configs.write_rpcs3(layout, folder)
+    assert "  Start games in fullscreen mode: true" in cfg.read_text()
+    assert f"/games/: {layout.roms / 'ps3'}/" in (folder / "vfs.yml").read_text()
+    before = cfg.read_text()
+    configs.write_rpcs3(layout, folder)
+    assert cfg.read_text() == before
+
+
+def test_backup_includes_ps3_saves(tmp_path):
+    layout = _with_saves(tmp_path)
+    ps3 = tmp_path / "rpcs3" / "savedata"
+    (ps3 / "BLUS00001").mkdir(parents=True)
+    (ps3 / "BLUS00001" / "SAVE.DAT").write_bytes(b"ps3 progress")
+    extras = {"ps3-savedata": ps3}
+    backup = create_backup(layout, extras=extras)
+    (ps3 / "BLUS00001" / "SAVE.DAT").write_bytes(b"broken")
+    restore_backup(layout, backup, extras=extras)
+    assert (ps3 / "BLUS00001" / "SAVE.DAT").read_bytes() == b"ps3 progress"
+    with pytest.raises(ValueError):           # unknown extra folder in archive = rejected
+        restore_backup(layout, backup, extras={})
