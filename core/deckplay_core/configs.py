@@ -52,6 +52,9 @@ def retroarch_settings(layout: Layout, player_order: list[int] | None = None) ->
         # Stability defaults for the packaged RetroArch:
         "menu_driver": "rgui",               # built-in menu, needs no extra asset files
         "input_joypad_driver": "udev",
+        # PulseAudio is what the sandbox allows (SteamOS serves it through PipeWire);
+        # RetroArch's native PipeWire driver can't connect from inside the Flatpak.
+        "audio_driver": "pulse",
         "input_autodetect_enable": "true",   # map controllers with the bundled profiles
         "joypad_autoconfig_dir": os.environ.get("DECKPLAY_AUTOCONFIG_DIR",
                                                 "/app/share/libretro/autoconfig"),

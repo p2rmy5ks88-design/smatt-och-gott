@@ -27,3 +27,7 @@ def test_network_commands_off_by_default_and_toggle(tmp_path, monkeypatch, capsy
     cfg = configs.read_cfg((tmp_path / "cfg" / "retroarch" / "retroarch.cfg").read_text())
     assert cfg["network_cmd_enable"] == "true" and cfg["network_cmd_port"] == "55355"
     assert main(["--home", str(layout.root), "settings", "bogus", "on"]) == 4
+
+
+def test_retroarch_uses_pulse_audio(tmp_path):
+    assert configs.retroarch_settings(Layout(tmp_path))["audio_driver"] == "pulse"

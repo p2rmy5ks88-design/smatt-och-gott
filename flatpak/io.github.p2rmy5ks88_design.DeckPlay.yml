@@ -22,6 +22,8 @@ finish-args:
   - --socket=fallback-x11
   - --socket=pulseaudio
   - --device=all
+  # Controller list (read-only): without it emulators can't see the Deck's controls
+  - --filesystem=/run/udev:ro
   - --share=ipc
   # Rollback to an earlier DeckPlay version runs `flatpak update --commit` on the host
   - --talk-name=org.freedesktop.Flatpak
