@@ -94,13 +94,36 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
                             "ran 120 frames" if code == 0 else f"exit {code}: {out[-300:]}"))
         shutil.rmtree(work, ignore_errors=True)
 
-    # RPCS3 starts (no window needed)
+    # RPCS3: with a screen (the Deck), really start it; without one (CI), RPCS3 can't
+    # open at all, so check instead that every library it needs is in the package.
     if which("rpcs3"):
-        code, out = _run(["rpcs3", "--version"], env={"QT_QPA_PLATFORM": "offscreen"}, run=run)
-        first = next((line for line in out.splitlines() if line.strip()), "")
-        checks.append(Check("RPCS3 starts", code == 0,
-                            first[:120] if code == 0 else f"exit {code}: {out[-300:]}"))
+        if has_display():
+            code, out = _run(["rpcs3", "--version"], run=run)
+            first = next((line for line in out.splitlines() if line.strip()), "")
+            checks.append(Check("RPCS3 starts", code == 0,
+                                first[:120] if code == 0 else f"exit {code}: {out[-300:]}"))
+        else:
+            checks.append(rpcs3_libraries_check(run))
     return checks
+
+
+def has_display() -> bool:
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+def rpcs3_libraries_check(run=subprocess.run) -> Check:
+    appdir = Path(os.environ.get("DECKPLAY_RPCS3_DIR", "/app/rpcs3"))
+    binary = appdir / "usr" / "bin" / "rpcs3"
+    loader = "/lib64/ld-linux-x86-64.so.2"
+    if not binary.is_file():
+        return Check("RPCS3 libraries present", False, f"{binary} missing")
+    libpath = f"{appdir / 'usr' / 'lib'}:{os.environ.get('LD_LIBRARY_PATH', '')}"
+    code, out = _run([loader, "--list", str(binary)], env={"LD_LIBRARY_PATH": libpath}, run=run)
+    missing = [line.split()[0] for line in out.splitlines() if "not found" in line]
+    ok = code == 0 and not missing
+    detail = "all libraries found (no screen here, so not started)" if ok else \
+        (f"missing: {', '.join(missing)}" if missing else f"exit {code}: {out[-300:]}")
+    return Check("RPCS3 libraries present", ok, detail)
 
 
 def as_dict(checks: list[Check]) -> dict:

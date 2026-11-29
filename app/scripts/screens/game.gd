@@ -87,7 +87,9 @@ func start(safe: bool) -> bool:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			problems_box.add_child(l)
 		return false
-	core.launch(str(game.get("path", "")), safe)
+	if core.game_running:
+		return false
+	core.launch(str(game.get("path", "")), safe)  # runs in the background; main shows "Playing"
 	return true
 
 

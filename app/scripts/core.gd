@@ -53,6 +53,39 @@ func _fake(args: Array) -> Dictionary:
 	return {"ok": false, "error": "bad fake data in " + path}
 
 
+## Same as run_json, on a worker thread so the screen never freezes (scans, downloads).
+func run_json_async(args: Array) -> Dictionary:
+	if is_fake():
+		await get_tree().process_frame
+		return run_json(args)
+	calls.append(args.duplicate())
+	var thread := Thread.new()
+	thread.start(_execute.bind(args))
+	while thread.is_alive():
+		await get_tree().process_frame
+	return thread.wait_to_finish()
+
+
+func _execute(args: Array) -> Dictionary:
+	var output: Array = []
+	var full: Array = ["--json"]
+	full.append_array(args)
+	var code := OS.execute(core_cmd, PackedStringArray(full), output, false)
+	var parsed = JSON.parse_string("" if output.is_empty() else str(output[0]))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {"ok": false, "error": "DeckPlay's core service didn't answer (exit %d)" % code}
+	parsed["exit_code"] = code
+	return parsed
+
+
+## Is the core service there and answering? Shown as a clear message if not.
+func health() -> Dictionary:
+	var st := run_json(["status"])
+	if st.has("error") or not st.has("root"):
+		return {"ok": false, "error": str(st.get("error", "No answer from deckplay-core"))}
+	return {"ok": true}
+
+
 func refresh_library() -> void:
 	var data := run_json(["library"])
 	if data.has("games"):
@@ -82,23 +115,60 @@ func launch_problems(path: String, safe: bool = false) -> Array:
 	return [str(plan.get("error", "Unknown problem"))]
 
 
-## Start the game without blocking the UI. Returns the process id, or -1.
-func launch(path: String, safe: bool = false) -> int:
+signal game_started(path: String)
+signal game_finished(result: Dictionary)
+
+var game_running := false
+var fake_game_result: Dictionary = {"exit_code": 0, "output": ""}
+
+
+## Start the game; the UI stays responsive and gets game_finished when it closes,
+## with the exit code and the last lines of output (to explain a crash).
+func launch(path: String, safe: bool = false) -> bool:
+	if game_running:
+		return false
 	var args: Array = ["launch", path]
 	if safe:
 		args.append("--safe")
 	calls.append(args.duplicate())
+	game_running = true
+	game_started.emit(path)
+	var started := Time.get_ticks_msec()
+	var result: Dictionary
 	if is_fake():
-		return 0
-	return OS.create_process(core_cmd, PackedStringArray(args))
+		await get_tree().process_frame
+		result = fake_game_result.duplicate()
+	else:
+		var thread := Thread.new()
+		thread.start(_play.bind(args))
+		while thread.is_alive():
+			await get_tree().process_frame
+		result = thread.wait_to_finish()
+	result["seconds"] = (Time.get_ticks_msec() - started) / 1000.0
+	game_running = false
+	refresh_library()
+	game_finished.emit(result)
+	return true
+
+
+func _play(args: Array) -> Dictionary:
+	var output: Array = []
+	var code := OS.execute(core_cmd, PackedStringArray(args), output, true)
+	var text := "" if output.is_empty() else str(output[0])
+	var lines := text.strip_edges().split("\n")
+	return {"exit_code": code, "output": "\n".join(lines.slice(max(0, lines.size() - 6)))}
 
 
 func scan_bios(folder: String) -> Dictionary:
-	return run_json(["scan", folder, "--install"])
+	return await run_json_async(["scan", folder, "--install"])
 
 
 func download_firmware(target: String) -> Dictionary:
-	return run_json(["firmware-download", target, "--yes"])
+	return await run_json_async(["firmware-download", target, "--yes"])
+
+
+func selftest() -> Dictionary:
+	return await run_json_async(["selftest"])
 
 
 func mark_setup_done() -> void:

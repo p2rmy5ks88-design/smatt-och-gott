@@ -23,7 +23,8 @@ def _env(tmp_path):
     return str(lib), str(tmp_path / "autoconfig")
 
 
-def test_all_checks_pass_with_working_emulators(tmp_path):
+def test_all_checks_pass_with_working_emulators(tmp_path, monkeypatch):
+    monkeypatch.setenv("DISPLAY", ":0")
     lib, auto = _env(tmp_path)
     calls = []
 
@@ -39,7 +40,8 @@ def test_all_checks_pass_with_working_emulators(tmp_path):
     assert not (tmp_path / "home" / ".selftest").exists()   # cleaned up
 
 
-def test_failures_are_reported(tmp_path):
+def test_failures_are_reported(tmp_path, monkeypatch):
+    monkeypatch.setenv("DISPLAY", ":0")
     lib, auto = _env(tmp_path)
 
     def run(cmd, **kw):
@@ -58,3 +60,18 @@ def test_retroarch_config_has_stability_defaults(tmp_path):
     s = configs.retroarch_settings(Layout(tmp_path))
     assert s["menu_driver"] == "rgui" and s["input_autodetect_enable"] == "true"
     assert s["joypad_autoconfig_dir"].endswith("autoconfig") and s["quit_press_twice"] == "false"
+
+
+def test_rpcs3_without_screen_checks_libraries(tmp_path, monkeypatch):
+    from deckplay_core.selftest import rpcs3_libraries_check
+    appdir = tmp_path / "rpcs3"
+    (appdir / "usr" / "bin").mkdir(parents=True)
+    (appdir / "usr" / "bin" / "rpcs3").write_bytes(b"")
+    monkeypatch.setenv("DECKPLAY_RPCS3_DIR", str(appdir))
+    ok_out = "libQt6Core.so.6 => /app/rpcs3/usr/lib/libQt6Core.so.6\n"
+    run = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, ok_out, "")
+    assert rpcs3_libraries_check(run).ok
+    bad = "libfoo.so.1 => not found\n"
+    run = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, bad, "")
+    check = rpcs3_libraries_check(run)
+    assert not check.ok and "libfoo.so.1" in check.detail

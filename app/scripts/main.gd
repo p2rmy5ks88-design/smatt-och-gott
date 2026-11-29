@@ -20,6 +20,10 @@ var previous := "home"
 var tab_buttons: Dictionary = {}
 var content: Control
 var footer: HBoxContainer
+var overlay: PanelContainer
+var overlay_title: Label
+var overlay_text: Label
+var overlay_button: Button
 
 
 func _ready() -> void:
@@ -64,9 +68,77 @@ func _ready() -> void:
 	screens["game"].back.connect(go_back)
 	screens["setup"].finished.connect(func() -> void: show_screen("home"))
 
+	_build_overlay()
+	core.game_started.connect(_on_game_started)
+	core.game_finished.connect(_on_game_finished)
+
+	var health: Dictionary = core.health()
+	if not health.get("ok", false):
+		_show_message("DeckPlay couldn't start its core service",
+			"Reinstalling DeckPlay usually fixes this.\n\nDetails: " + str(health.get("error", "")), "Try again")
+		overlay_button.pressed.connect(func() -> void: get_tree().reload_current_scene(), CONNECT_ONE_SHOT)
+		return
 	core.refresh_library()
 	var st: Dictionary = core.status()
 	show_screen("home" if st.get("setup_done", false) else "setup")
+
+
+func _build_overlay() -> void:
+	overlay = PanelContainer.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_theme_stylebox_override("panel", Style.box(Color(Style.BG, 0.96), 0, 64))
+	overlay.visible = false
+	add_child(overlay)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 20)
+	overlay.add_child(col)
+	overlay_title = Style.label("", 40, Style.TEXT, true)
+	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(overlay_title)
+	overlay_text = Style.label("", 18, Style.TEXT_2)
+	overlay_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(overlay_text)
+	overlay_button = Style.primary_button("OK", accent)
+	overlay_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	overlay_button.pressed.connect(_hide_overlay)
+	col.add_child(overlay_button)
+
+
+func _show_message(title: String, text: String, button: String = "OK") -> void:
+	overlay_title.text = title
+	overlay_text.text = text
+	overlay_button.text = "  %s  " % button
+	overlay_button.visible = true
+	overlay.visible = true
+	overlay_button.grab_focus()
+
+
+func _hide_overlay() -> void:
+	overlay.visible = false
+	if current != "":
+		screens[current].focus_first()
+
+
+func _on_game_started(_path: String) -> void:
+	overlay_title.text = "Playing"
+	overlay_text.text = "DeckPlay comes back here when you quit the game.\nHold Select and press Start to quit."
+	overlay_button.visible = false
+	overlay.visible = true
+
+
+func _on_game_finished(result: Dictionary) -> void:
+	var code := int(result.get("exit_code", 0))
+	if code != 0 and float(result.get("seconds", 99.0)) < 20.0:
+		var details := str(result.get("output", "")).strip_edges()
+		_show_message("The game closed with an error",
+			"Try Safe mode on the game page. If it keeps happening, run Check my install under BIOS & firmware."
+			+ ("\n\n" + details if details != "" else ""))
+	else:
+		_hide_overlay()
 
 
 func _register_inputs() -> void:
@@ -180,6 +252,8 @@ func _update_hints(hints: Array) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if overlay != null and overlay.visible:
+		return  # a game is running or a message is open
 	if event.is_action_pressed("tab_next") or event.is_action_pressed("tab_prev"):
 		var step := 1 if event.is_action_pressed("tab_next") else -1
 		var idx := TABS.find(current)

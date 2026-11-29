@@ -43,6 +43,10 @@ func setup(core_node: Node, accent_color: Color) -> void:
 	first_button.text = "Scan again"
 	first_button.pressed.connect(scan)
 	actions.add_child(first_button)
+	var check := Button.new()
+	check.text = "Check my install"
+	check.pressed.connect(run_selftest)
+	actions.add_child(check)
 	var done := Style.primary_button("Done", accent)
 	done.pressed.connect(func() -> void:
 		core.mark_setup_done()
@@ -64,7 +68,14 @@ func refresh() -> void:
 	scan()
 
 
+var busy := false
+
+
 func scan() -> void:
+	if busy:
+		return
+	busy = true
+	summary.text = "Checking your folders and drives…"
 	for c in rows.get_children():
 		c.queue_free()
 	var st: Dictionary = core.status()
@@ -76,7 +87,7 @@ func scan() -> void:
 	for f in folders:
 		if str(f) == "":
 			continue
-		var r: Dictionary = core.scan_bios(str(f))
+		var r: Dictionary = await core.scan_bios(str(f))
 		checked += int(r.get("scanned", 0))
 		var fd: Dictionary = r.get("found", {})
 		for s in fd:
@@ -99,6 +110,7 @@ func scan() -> void:
 		_row(Style.system_info(s)[1], "Found: " + ", ".join(files), true, "", [])
 	for s in missing:
 		_row(Style.system_info(s)[1], "Missing: needed to play these games", false, "", [])
+	busy = false
 
 
 func _row(title: String, detail: String, ok: bool, action: String, targets: Array) -> void:
@@ -128,12 +140,29 @@ func _download(targets: Array, detail: Label, button: Button) -> void:
 	detail.text = "Downloading from Sony…"
 	await get_tree().process_frame
 	for t in targets:
-		var r: Dictionary = core.download_firmware(str(t))
+		var r: Dictionary = await core.download_firmware(str(t))
 		if not r.get("ok", false):
 			detail.text = "Download failed: " + str(r.get("error", "unknown error"))
 			button.disabled = false
 			return
 	scan()
+
+
+func run_selftest() -> void:
+	if busy:
+		return
+	busy = true
+	summary.text = "Checking emulators… (about 10 seconds)"
+	for c in rows.get_children():
+		c.queue_free()
+	var r: Dictionary = await core.selftest()
+	var checks: Array = r.get("checks", [])
+	for c in checks:
+		_row(str(c.get("name", "")), str(c.get("detail", "")), bool(c.get("ok", false)), "", [])
+	if checks.is_empty():
+		_row("Install check", str(r.get("error", "No answer")), false, "", [])
+	summary.text = "Everything works." if r.get("ok", false) else "Something isn't working: see the list. Reinstalling DeckPlay usually fixes it."
+	busy = false
 
 
 func focus_first() -> void:

@@ -68,6 +68,23 @@ func run() -> void:
 	check(game.play_button.has_focus(), "Play has focus on the game page")
 	var started: bool = game.start(false)
 	check(started and last_call(main)[0] == "launch", "Play launches through the core")
+	check(main.overlay.visible and main.overlay_title.text == "Playing", "Playing screen shows while the game runs")
+	await frames(3)
+	check(not main.overlay.visible, "DeckPlay comes back when the game closes")
+	check(game.play_button.has_focus(), "focus returns to Play after the game")
+
+	main.core.fake_game_result = {"exit_code": 1, "output": "core crashed: bad ROM"}
+	game.start(false)
+	await frames(3)
+	check(main.overlay.visible and main.overlay_title.text == "The game closed with an error", "a crash is explained")
+	check(main.overlay_text.text.contains("bad ROM"), "the error details are shown")
+	main._unhandled_input(action("tab_next"))
+	check(main.current == "game", "tabs are blocked while a message is open")
+	main.overlay_button.pressed.emit()
+	await frames()
+	check(not main.overlay.visible, "OK closes the message")
+	main.core.fake_game_result = {"exit_code": 0, "output": ""}
+
 	main.core.fake_overrides["launch"] = {"ok": false, "problems": ["PS3 firmware isn't installed."]}
 	started = game.start(false)
 	await frames()
@@ -86,6 +103,7 @@ func run() -> void:
 	await frames()
 	check(setup.rows.get_child_count() == 4, "PS3, Vita, found PSX and missing Sega CD rows (got %d)" % setup.rows.get_child_count())
 	check(setup.summary.text.begins_with("Checked 1204 files"), "summary counts both folders (%s)" % setup.summary.text)
+	await frames(3)
 	var calls_before: int = main.core.calls.size()
 	var ps3_button: Button = setup.rows.get_child(0).get_child(0).get_child(2)
 	ps3_button.pressed.emit()
@@ -93,11 +111,31 @@ func run() -> void:
 	var downloads: Array = main.core.calls.slice(calls_before).filter(func(c): return c[0] == "firmware-download")
 	check(downloads.size() == 1 and downloads[0][1] == "ps3", "Download from Sony asks the core for PS3 firmware")
 
+	main.core.fake_overrides["selftest"] = {"ok": true, "checks": [
+		{"name": "retroarch installed", "ok": true, "detail": "/app/bin/retroarch"},
+		{"name": "RPCS3 starts", "ok": true, "detail": "RPCS3 v0.0.43"}]}
+	for i in 50:
+		if not setup.busy:
+			break
+		await frames(1)
+	setup.run_selftest()
+	await frames(4)
+	check(setup.rows.get_child_count() == 2 and setup.summary.text == "Everything works.", "Check my install shows each result")
+
 	print("Empty library")
 	main.core.library = {"games": [], "recent": [], "systems": {}}
 	main.show_screen("home")
 	await frames()
 	check(home.play_button != null and home.play_button.text == "Check again", "empty library explains where games go")
+
+	print("Core service missing")
+	var empty := DirAccess.create_temp("deckplay-empty")
+	OS.set_environment("DECKPLAY_UI_FAKE", empty.get_current_dir())
+	var broken: Control = load("res://scenes/main.tscn").instantiate()
+	root.add_child(broken)
+	await frames(3)
+	check(broken.overlay.visible and broken.overlay_title.text.begins_with("DeckPlay couldn't start"), "a missing core gives a clear message, not a crash")
+	check(broken.overlay_button.has_focus(), "the message can be dismissed with the controller")
 
 	print("\n%d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)
