@@ -80,7 +80,8 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [x] License the project (GPL-3.0, compatible with the bundled emulators)
 - [x] GitHub Actions: lint + test + build artifact on every push to this branch
 - [x] Write `CONTRIBUTING.md` including the legal ground rules above
-- [ ] Confirm the Flatpak builds in CI (first run) and installs on a Deck
+- [x] Flatpak builds in CI (first run passed, artifact: deckplay-x86_64.flatpak)
+- [ ] Install the CI Flatpak on a real Deck and run `deckplay-core init`
 - [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
 
 ### Phase 1 — Packaging spike: prove the hard systems (week 2–4)
