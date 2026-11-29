@@ -35,6 +35,7 @@ from .launch import Launcher
 from .selftest import as_dict as selftest_dict, run_selftest
 from . import settings as user_settings
 from . import achievements
+from . import artwork
 from . import cloud
 from . import steam
 from . import transfer
@@ -233,7 +234,7 @@ def cmd_selftest(args, layout: Layout) -> int:
 
 
 def cmd_steam_sync(args, layout: Layout) -> int:
-    games = [] if args.remove else [g.__dict__ for g in list_games(layout)]
+    games = [] if args.remove else library_dict(layout)["games"]
     labels = {s: s.upper() for s in Launcher.load(layout).systems}
     labels.update(SYSTEM_NAMES)
     result = steam.sync(layout, games, labels, force=args.force)
@@ -347,6 +348,18 @@ def cmd_achievements(args, layout: Layout) -> int:
     return 0
 
 
+def cmd_artwork(args, layout: Layout) -> int:
+    key = user_settings.load(layout)["steamgriddb_key"]
+    if not key:
+        raise ValueError("Add your SteamGridDB API key first: "
+                         "settings steamgriddb_key <KEY> (free at steamgriddb.com → Preferences → API)")
+    r = artwork.fetch_missing(layout, key)
+    text = (f"Downloaded {r['downloaded']} cover(s)." + (f" No cover found for {len(r['not_found'])}."
+            if r["not_found"] else "")) if r["ok"] else r["error"]
+    _out(args, r, text)
+    return 0 if r["ok"] else 1
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -400,6 +413,7 @@ def main(argv: list[str] | None = None) -> int:
     ac.add_argument("action", choices=["status", "login", "logout"])
     ac.add_argument("username", nargs="?")
     ac.add_argument("--hardcore", action="store_true")
+    sub.add_parser("artwork", help="download missing cover art from SteamGridDB")
     sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
@@ -442,7 +456,8 @@ def main(argv: list[str] | None = None) -> int:
                 "selftest": cmd_selftest, "steam-sync": cmd_steam_sync,
                 "settings": cmd_settings, "import": cmd_import,
                 "transfer": cmd_transfer, "cloud": cmd_cloud,
-                "favorite": cmd_favorite, "achievements": cmd_achievements}
+                "favorite": cmd_favorite, "achievements": cmd_achievements,
+                "artwork": cmd_artwork}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())

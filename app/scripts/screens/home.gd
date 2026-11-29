@@ -58,9 +58,14 @@ func _hero(game: Dictionary, played: bool) -> void:
 	var cover := PanelContainer.new()
 	cover.custom_minimum_size = Vector2(520, 292)
 	cover.add_theme_stylebox_override("panel", Style.box(info[2], 20, 24))
-	var big := Style.label(info[0], 96, info[3], true)
+	cover.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var art := Style.cover_texture(game.get("cover"))
+	var big := Style.label("" if art != null else info[0], 96, info[3], true)
 	big.size_flags_vertical = Control.SIZE_SHRINK_END
 	cover.add_child(big)
+	if art != null:
+		cover.add_theme_stylebox_override("panel", Style.box(info[2], 20, 0))
+		Style.add_cover(cover, game.get("cover"))
 	hero.add_child(cover)
 
 	var text := VBoxContainer.new()

@@ -59,6 +59,17 @@ func run() -> void:
 	check(lib.tiles.size() == 2, "NES filter shows 2 games (got %d)" % lib.tiles.size())
 	check(lib.system_buttons.size() == 6, "sidebar lists All, Favorites + 4 consoles")
 	lib.set_filter("")
+	var with_cover: Dictionary = main.core.library["games"][0]
+	with_cover["cover"] = ProjectSettings.globalize_path("res://tests/fake/art/cover.png")
+	lib.refresh()
+	await frames(2)
+	var tex_found := false
+	for n in lib.tiles[0].find_children("*", "TextureRect", true, false):
+		tex_found = tex_found or n.texture != null
+	check(tex_found, "a game with cover art shows it on its tile")
+	with_cover.erase("cover")
+	lib.refresh()
+	await frames(2)
 	main.core.fake_overrides["steam-sync"] = {"ok": false, "error": "Steam is running. Switch to Desktop Mode, exit Steam"}
 	lib.sync_steam()
 	await frames(3)

@@ -15,6 +15,7 @@ var first_control: Control
 var ra_user: LineEdit
 var ra_pass: LineEdit
 var ra_hardcore: CheckButton
+var art_key: LineEdit
 
 
 func setup(core_node: Node, accent_color: Color) -> void:
@@ -94,6 +95,12 @@ func refresh() -> void:
 		ra.add_child(ra_hardcore)
 		_button(ra, "Sign in", sign_in)
 
+	var art := _section("Cover art", "Covers come from SteamGridDB. Create a free account at steamgriddb.com, "
+		+ "then Preferences → API → copy your key here. Covers also show in Steam after \"Add to Steam\".")
+	art_key = _field(art, "SteamGridDB API key", true)
+	art_key.text = str(values.get("steamgriddb_key", ""))
+	_button(art, "Get cover art", get_covers)
+
 	var keys := _section("Hotkeys", "Hold Select and press:")
 	for line in core.hotkeys():
 		keys.add_child(Style.label(str(line), 17, Style.TEXT_2))
@@ -128,6 +135,21 @@ func _field(parent: Control, placeholder: String, secret: bool) -> LineEdit:
 	f.add_theme_stylebox_override("focus", Style.focus_ring(accent, 14))
 	parent.add_child(f)
 	return f
+
+
+func get_covers() -> void:
+	var key := art_key.text.strip_edges()
+	if key == "":
+		message.emit("Cover art", "Paste your SteamGridDB API key first.")
+		return
+	core.run_json(["settings", "steamgriddb_key", key])
+	message.emit("Cover art", "Downloading covers… this can take a minute for a big library.")
+	var r: Dictionary = await core.run_json_async(["artwork"])
+	if r.get("ok", false):
+		core.refresh_library()
+		message.emit("Cover art", "%d cover%s downloaded." % [int(r.get("downloaded", 0)), "" if int(r.get("downloaded", 0)) == 1 else "s"])
+	else:
+		message.emit("Cover art", str(r.get("error", "Something went wrong")))
 
 
 func sign_in() -> void:

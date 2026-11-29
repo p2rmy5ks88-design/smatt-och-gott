@@ -14,6 +14,8 @@ DEFAULTS: dict[str, object] = {
     # can control it. RetroArch opens this port to the whole local network, so it's off
     # until the user turns it on.
     "retroarch_network_commands": False,
+    # Personal SteamGridDB API key for cover art (free at steamgriddb.com → Preferences → API)
+    "steamgriddb_key": "",
 }
 
 

@@ -31,9 +31,14 @@ func show_game(g: Dictionary) -> void:
 	cover.custom_minimum_size = Vector2(360, 460)
 	cover.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	cover.add_theme_stylebox_override("panel", Style.box(info[2], 20, 22))
-	var big := Style.label(info[0], 88, info[3], true)
+	cover.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var art := Style.cover_texture(g.get("cover"))
+	var big := Style.label("" if art != null else info[0], 88, info[3], true)
 	big.size_flags_vertical = Control.SIZE_SHRINK_END
 	cover.add_child(big)
+	if art != null:
+		cover.add_theme_stylebox_override("panel", Style.box(info[2], 20, 0))
+		Style.add_cover(cover, g.get("cover"))
 	add_child(cover)
 
 	var col := VBoxContainer.new()

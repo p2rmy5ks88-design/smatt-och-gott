@@ -114,14 +114,14 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [x] Design system: colors, Inter + Space Grotesk (OFL, bundled), thick focus outline; screenshots in docs/screenshots
 - [~] First-run wizard: BIOS & firmware step built in Godot (scan + Sony download). Storage, Steam sync, cloud sync steps to do
 - [x] Library: grid, console filter, recently played, favorites (Y), search
-- [ ] Artwork scraper (ScreenScraper / SteamGridDB, with user's own API key)
+- [x] Cover art from SteamGridDB with the user's own free API key; shown in DeckPlay and copied to Steam's library on "Add to Steam"
 - [~] Game page: play, safe mode, favorite, plain-language problems, hotkeys. Per-game settings, save-state browser to do
 - [x] Settings screen: Decky in-game buttons, hotkeys, backups + restore, remove from Steam, earlier versions, about/licenses
 - [~] Full controller navigation: D-pad focus, A/B, L1/R1 tabs; 19 headless UI checks in CI. Test on a Deck
 - [ ] **Done when:** a new user can go from install to playing without leaving Game Mode
 
 ### Phase 4 — Steam & Decky integration (week 10–14)
-- [~] "Add to Steam library": one entry per game, keeps other shortcuts, refuses while Steam runs (`steam-sync`). To do: artwork, automatic re-sync
+- [x] "Add to Steam library": one entry per game with cover art, keeps other shortcuts, refuses while Steam runs (`steam-sync`). Automatic re-sync to do
 - [~] Decky plugin: RetroArch in-game actions (opt-in), hotkey cheat sheet, install check; built + tested in CI. To do: per-game resolution / FPS / shader
 - [x] Decky plugin talks to the core via `flatpak run --command=deckplay-core` (no extra socket needed)
 - [ ] ~~Built-in install~~: not possible from the sandbox (Decky's folder is root-owned). Install from ZIP until it's in the Decky store

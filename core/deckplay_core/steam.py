@@ -154,6 +154,21 @@ def merge(existing: dict, wanted: list[dict]) -> tuple[dict, dict]:
     return {"shortcuts": {str(i): e for i, e in enumerate(merged)}}, stats
 
 
+def copy_artwork(user: Path, games: list[dict], shortcuts: list[dict]) -> int:
+    """Steam shows <appid>p.png as a game's cover in the library."""
+    grid = user / "config" / "grid"
+    copied = 0
+    for g, sc in zip(games, shortcuts):
+        cover = g.get("cover")
+        if not cover or not Path(cover).is_file():
+            continue
+        grid.mkdir(parents=True, exist_ok=True)
+        appid = sc["appid"] & 0xFFFFFFFF
+        shutil.copyfile(cover, grid / f"{appid}p{Path(cover).suffix}")
+        copied += 1
+    return copied
+
+
 # --- finding Steam -----------------------------------------------------------------
 
 def steam_userdata_dirs(home: Path | None = None) -> list[Path]:
@@ -202,5 +217,6 @@ def sync(layout: Layout, games: list[dict], system_labels: dict[str, str],
         tmp = path.with_name("shortcuts.vdf.tmp")
         tmp.write_bytes(dump_vdf(merged))
         tmp.replace(path)
+        stats["artwork"] = copy_artwork(user, games, wanted)
         results.append({"account": user.name, **stats})
     return {"ok": True, "accounts": results}

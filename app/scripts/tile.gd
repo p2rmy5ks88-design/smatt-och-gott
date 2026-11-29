@@ -29,7 +29,9 @@ func setup(g: Dictionary, size_px: Vector2 = Vector2(174, 174)) -> void:
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.custom_minimum_size = size_px
 	cover.add_theme_stylebox_override("panel", Style.box(info[2], 14, 14))
+	cover.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	col.add_child(cover)
+	var has_cover := Style.cover_texture(g.get("cover")) != null
 	var inner := VBoxContainer.new()
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.add_child(inner)
@@ -41,9 +43,19 @@ func setup(g: Dictionary, size_px: Vector2 = Vector2(174, 174)) -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(spacer)
-	var sys := Style.label(info[0], 32, info[3], true)
+	var sys := Style.label("" if has_cover else info[0], 32, info[3], true)
 	sys.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(sys)
+	if has_cover:
+		var art := TextureRect.new()
+		art.texture = Style.cover_texture(g.get("cover"))
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art.custom_minimum_size = size_px
+		cover.add_child(art)
+		cover.move_child(art, 0)
+		cover.add_theme_stylebox_override("panel", Style.box(info[2], 14, 0))
 
 	var title := Style.label(str(g.get("title", "")), 16)
 	title.clip_text = true

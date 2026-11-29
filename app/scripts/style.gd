@@ -105,3 +105,35 @@ static func primary_button(text: String, accent: Color) -> Button:
 		b.add_theme_color_override(c, BG)
 	b.add_theme_font_size_override("font_size", 20)
 	return b
+
+
+## A cover image from disk, or null. Cached so scrolling the library stays smooth.
+static var _covers: Dictionary = {}
+
+
+static func cover_texture(path) -> Texture2D:
+	if path == null or str(path) == "":
+		return null
+	var p := str(path)
+	if _covers.has(p):
+		return _covers[p]
+	var img := Image.load_from_file(p) if FileAccess.file_exists(p) else null
+	var tex: Texture2D = ImageTexture.create_from_image(img) if img != null else null
+	_covers[p] = tex
+	return tex
+
+
+## Puts the cover (if any) behind a system-colored panel's content.
+static func add_cover(panel: Control, path) -> void:
+	var tex := cover_texture(path)
+	if tex == null:
+		return
+	var rect := TextureRect.new()
+	rect.texture = tex
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.clip_contents = true
+	panel.add_child(rect)
+	panel.move_child(rect, 0)

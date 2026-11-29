@@ -27,6 +27,7 @@ class Game:
     last_played: float | None = None
     play_count: int = 0
     favorite: bool = False
+    cover: str | None = None
 
 
 def clean_title(name: str) -> str:
@@ -104,7 +105,11 @@ def list_games(layout: Layout, launcher: Launcher | None = None) -> list[Game]:
 
 
 def library_dict(layout: Layout, recent: int = 6) -> dict:
+    from .artwork import cover_path
     games = list_games(layout)
+    for g in games:
+        c = cover_path(layout, g)
+        g.cover = str(c) if c else None
     played = sorted((g for g in games if g.last_played), key=lambda g: -g.last_played)
     counts: dict[str, int] = {}
     for g in games:
