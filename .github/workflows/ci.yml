@@ -140,7 +140,7 @@ jobs:
           name: launcher
           path: build/launcher
       - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
-        timeout-minutes: 60
+        timeout-minutes: 150
         with:
           bundle: deckplay.flatpak
           manifest-path: flatpak/io.github.p2rmy5ks88_design.DeckPlay.yml
