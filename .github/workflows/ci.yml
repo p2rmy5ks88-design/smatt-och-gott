@@ -106,3 +106,10 @@ jobs:
           bundle: deckplay.flatpak
           manifest-path: flatpak/io.github.p2rmy5ks88_design.DeckPlay.yml
           cache-key: flatpak-builder-${{ hashFiles('flatpak/**') }}
+      - name: Install the built package
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//25.08
+          flatpak install --user -y --noninteractive deckplay.flatpak
+      - name: Smoke-test the installed package
+        run: bash flatpak/smoke-test.sh

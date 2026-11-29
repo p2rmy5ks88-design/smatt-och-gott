@@ -49,6 +49,15 @@ def retroarch_settings(layout: Layout, player_order: list[int] | None = None) ->
         "video_fullscreen": "true",
         "menu_show_core_updater": "false",   # cores come from DeckPlay updates only
         "pause_nonactive": "false",
+        # Stability defaults for the packaged RetroArch:
+        "menu_driver": "rgui",               # built-in menu, needs no extra asset files
+        "input_joypad_driver": "udev",
+        "input_autodetect_enable": "true",   # map controllers with the bundled profiles
+        "joypad_autoconfig_dir": os.environ.get("DECKPLAY_AUTOCONFIG_DIR",
+                                                "/app/share/libretro/autoconfig"),
+        "libretro_directory": os.environ.get("DECKPLAY_LIBRETRO_DIR", "/app/lib/libretro"),
+        "quit_press_twice": "false",         # Select + Start quits at once
+        "config_save_on_exit": "true",
     }
     hk = load_hotkeys()
     keys = hk["retroarch"]

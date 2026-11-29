@@ -38,6 +38,18 @@ modules:
         tag: v1.22.2
         commit: 69a4f0ea1e8aaf442ae4858f2e7f2b31a1776576
 
+  # --- Controller profiles so RetroArch maps the Deck / Xbox / PlayStation pads (MIT)
+  - name: retroarch-joypad-autoconfig
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share/libretro/autoconfig
+      - cp -r udev /app/share/libretro/autoconfig/
+      - install -Dm644 COPYING /app/share/licenses/retroarch-joypad-autoconfig/COPYING
+    sources:
+      - type: git
+        url: https://github.com/libretro/retroarch-joypad-autoconfig.git
+        commit: 0a675f2e98bd43d2eff088a2dd580797d3a8e89f
+
   # --- RetroArch cores (one per system, added as they're tested) -------------
   - name: libretro-fceumm   # NES
     buildsystem: simple

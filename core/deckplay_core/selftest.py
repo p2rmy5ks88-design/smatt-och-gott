@@ -1,0 +1,107 @@
+"""`deckplay-core selftest`: checks that everything DeckPlay ships actually works on this
+machine, without needing any game. Run in CI inside the installed Flatpak, and by users
+("is my install OK?").
+
+The NES check boots a tiny program written here (an iNES file whose code is an endless
+loop), so no copyrighted game is involved.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from .paths import Layout
+
+TIMEOUT = 90
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool
+    detail: str = ""
+
+
+def make_test_nes_rom() -> bytes:
+    """Smallest valid NES program: mapper 0, 16 KB code, 8 KB graphics.
+    Code at $C000: SEI; CLD; JMP $C002 (loop forever). All vectors point at $C000."""
+    header = b"NES\x1a" + bytes([1, 1, 0, 0]) + bytes(8)
+    prg = bytearray(16 * 1024)
+    prg[0:5] = bytes([0x78, 0xD8, 0x4C, 0x02, 0xC0])
+    for vec in (0x3FFA, 0x3FFC, 0x3FFE):  # NMI, RESET, IRQ -> $C000
+        prg[vec:vec + 2] = bytes([0x00, 0xC0])
+    chr_rom = bytes(8 * 1024)
+    return header + bytes(prg) + chr_rom
+
+
+def _run(cmd: list[str], env: dict | None = None, run=subprocess.run):
+    try:
+        proc = run(cmd, capture_output=True, text=True, timeout=TIMEOUT,
+                   env={**os.environ, **(env or {})}, check=False)
+        return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+    except subprocess.TimeoutExpired:
+        return -1, f"timed out after {TIMEOUT}s"
+    except OSError as e:
+        return -2, str(e)
+
+
+def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
+                 libretro_dir: str | None = None, autoconfig_dir: str | None = None) -> list[Check]:
+    libretro_dir = libretro_dir or os.environ.get("DECKPLAY_LIBRETRO_DIR", "/app/lib/libretro")
+    autoconfig_dir = autoconfig_dir or os.environ.get("DECKPLAY_AUTOCONFIG_DIR",
+                                                      "/app/share/libretro/autoconfig")
+    checks: list[Check] = []
+
+    # Folders
+    try:
+        layout.create()
+        probe = layout.root / ".write-test"
+        probe.write_text("ok")
+        probe.unlink()
+        checks.append(Check("DeckPlay folder", True, str(layout.root)))
+    except OSError as e:
+        checks.append(Check("DeckPlay folder", False, f"can't write to {layout.root}: {e}"))
+        return checks
+
+    # Emulators and data that ship in the package
+    for exe in ("retroarch", "rpcs3"):
+        path = which(exe)
+        checks.append(Check(f"{exe} installed", path is not None, path or "not found"))
+    core = Path(libretro_dir) / "fceumm_libretro.so"
+    checks.append(Check("NES core (fceumm)", core.is_file(), str(core)))
+    profiles = Path(autoconfig_dir) / "udev"
+    count = len(list(profiles.glob("*.cfg"))) if profiles.is_dir() else 0
+    checks.append(Check("Controller profiles", count > 0, f"{count} profiles in {profiles}"))
+
+    # Boot the NES test program in RetroArch with video/audio off
+    if which("retroarch") and core.is_file():
+        work = layout.root / ".selftest"
+        work.mkdir(parents=True, exist_ok=True)
+        rom = work / "selftest.nes"
+        rom.write_bytes(make_test_nes_rom())
+        cfg = work / "retroarch-selftest.cfg"
+        cfg.write_text('video_driver = "null"\naudio_driver = "null"\ninput_driver = "null"\n'
+                       'input_joypad_driver = "null"\nmenu_driver = "rgui"\n'
+                       f'savefile_directory = "{work}"\nsavestate_directory = "{work}"\n'
+                       f'system_directory = "{work}"\nconfig_save_on_exit = "false"\n')
+        code, out = _run(["retroarch", "-c", str(cfg), "-L", str(core), str(rom),
+                          "--max-frames=120"], run=run)
+        checks.append(Check("RetroArch boots an NES program", code == 0,
+                            "ran 120 frames" if code == 0 else f"exit {code}: {out[-300:]}"))
+        shutil.rmtree(work, ignore_errors=True)
+
+    # RPCS3 starts (no window needed)
+    if which("rpcs3"):
+        code, out = _run(["rpcs3", "--version"], env={"QT_QPA_PLATFORM": "offscreen"}, run=run)
+        first = next((line for line in out.splitlines() if line.strip()), "")
+        checks.append(Check("RPCS3 starts", code == 0,
+                            first[:120] if code == 0 else f"exit {code}: {out[-300:]}"))
+    return checks
+
+
+def as_dict(checks: list[Check]) -> dict:
+    return {"ok": all(c.ok for c in checks), "checks": [asdict(c) for c in checks]}

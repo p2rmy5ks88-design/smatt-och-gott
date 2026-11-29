@@ -9,6 +9,7 @@
   deckplay-core firmware-download ps3|psvita|psvita-font [--yes]
   deckplay-core versions | rollback COMMIT --yes
   deckplay-core library             list games and recently played
+  deckplay-core selftest            check emulators and cores work here
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from .controllers import is_docked, list_joysticks, player_order
 from .download import DownloadError, download_firmware
 from . import rollback as rollback_mod
 from .launch import Launcher
+from .selftest import as_dict as selftest_dict, run_selftest
 from .library import library_dict, record_play
 from .paths import Layout, find_removable_storage
 
@@ -201,6 +203,15 @@ def cmd_setup_done(args, layout: Layout) -> int:
     return 0
 
 
+def cmd_selftest(args, layout: Layout) -> int:
+    checks = run_selftest(layout)
+    data = selftest_dict(checks)
+    lines = [f"{'OK  ' if c.ok else 'FAIL'}  {c.name}: {c.detail}" for c in checks]
+    lines.append("All good." if data["ok"] else "Some checks failed: see above.")
+    _out(args, data, "\n".join(lines))
+    return 0 if data["ok"] else 1
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -232,6 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
     sub.add_parser("storage")
+    sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
     sub.add_parser("library", help="list games in ~/DeckPlay/roms")
@@ -267,7 +279,8 @@ def main(argv: list[str] | None = None) -> int:
                 "backup": cmd_backup, "restore": cmd_restore,
                 "firmware-download": cmd_firmware_download, "versions": cmd_versions,
                 "rollback": cmd_rollback, "library": cmd_library,
-                "status": cmd_status, "setup-done": cmd_setup_done}
+                "status": cmd_status, "setup-done": cmd_setup_done,
+                "selftest": cmd_selftest}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())
