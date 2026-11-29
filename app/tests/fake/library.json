@@ -1,0 +1,13 @@
+{"games": [
+ {"system": "nes", "title": "Example Platformer", "path": "/home/deck/DeckPlay/roms/nes/Example Platformer.nes", "last_played": 1795930000, "play_count": 3},
+ {"system": "nes", "title": "Second NES Game", "path": "/home/deck/DeckPlay/roms/nes/Second.nes", "last_played": null, "play_count": 0},
+ {"system": "gba", "title": "Pocket Quest", "path": "/home/deck/DeckPlay/roms/gba/Pocket Quest.gba", "last_played": 1795920000, "play_count": 1},
+ {"system": "ps3", "title": "PS3 Test Game", "path": "/home/deck/DeckPlay/roms/ps3/GAME/PS3_GAME/USRDIR/EBOOT.BIN", "last_played": 1795935000, "play_count": 7},
+ {"system": "psx", "title": "Disc Game", "path": "/home/deck/DeckPlay/roms/psx/Disc Game.cue", "last_played": null, "play_count": 0}
+],
+"recent": [
+ {"system": "ps3", "title": "PS3 Test Game", "path": "/home/deck/DeckPlay/roms/ps3/GAME/PS3_GAME/USRDIR/EBOOT.BIN", "last_played": 1795935000, "play_count": 7},
+ {"system": "nes", "title": "Example Platformer", "path": "/home/deck/DeckPlay/roms/nes/Example Platformer.nes", "last_played": 1795930000, "play_count": 3},
+ {"system": "gba", "title": "Pocket Quest", "path": "/home/deck/DeckPlay/roms/gba/Pocket Quest.gba", "last_played": 1795920000, "play_count": 1}
+],
+"systems": {"gba": 1, "nes": 2, "ps3": 1, "psx": 1}}

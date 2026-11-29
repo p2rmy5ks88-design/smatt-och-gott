@@ -39,9 +39,28 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: python -m pytest -v
 
+  ui:
+    name: Launcher UI tests (Godot, headless)
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+      - name: Import project
+        run: ./godot --headless --path app --import
+      - name: Run UI tests
+        run: |
+          ./godot --headless --path app -s res://tests/test_runner.gd 2>&1 | tee ui.log
+          ! grep -E "SCRIPT ERROR|^ERROR" ui.log
+
   flatpak:
     name: Flatpak build
-    needs: [legal-check, test]
+    needs: [legal-check, test, ui]
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08

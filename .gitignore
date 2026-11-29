@@ -20,3 +20,6 @@ roms/
 __pycache__/
 *.egg-info/
 .pytest_cache/
+
+# Godot editor cache
+app/.godot/

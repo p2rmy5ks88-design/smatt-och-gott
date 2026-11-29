@@ -1,0 +1,192 @@
+extends Control
+## DeckPlay launcher root: top bar with tabs, the current screen, button hints.
+## Controller: D-pad/stick moves focus, A selects, B goes back, L1/R1 switch tabs.
+
+const Style = preload("res://scripts/style.gd")
+const Core = preload("res://scripts/core.gd")
+const HomeScreen = preload("res://scripts/screens/home.gd")
+const LibraryScreen = preload("res://scripts/screens/library.gd")
+const GameScreen = preload("res://scripts/screens/game.gd")
+const SetupScreen = preload("res://scripts/screens/setup.gd")
+
+const TABS := ["home", "library", "setup"]
+const TAB_LABELS := {"home": "Home", "library": "Library", "setup": "BIOS & firmware"}
+
+var accent := Style.DEFAULT_ACCENT
+var core: Node
+var screens: Dictionary = {}
+var current := ""
+var previous := "home"
+var tab_buttons: Dictionary = {}
+var content: Control
+var footer: HBoxContainer
+
+
+func _ready() -> void:
+	_register_inputs()
+	theme = Style.build_theme(accent)
+	core = Core.new()
+	core.name = "Core"
+	add_child(core)
+
+	var bg := ColorRect.new()
+	bg.color = Style.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	add_child(root)
+	root.add_child(_header())
+
+	var margin := MarginContainer.new()
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 48)
+	margin.add_theme_constant_override("margin_right", 48)
+	margin.add_theme_constant_override("margin_top", 32)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	root.add_child(margin)
+	content = Control.new()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(content)
+	root.add_child(_footer())
+
+	_add_screen("home", HomeScreen.new())
+	_add_screen("library", LibraryScreen.new())
+	_add_screen("game", GameScreen.new())
+	_add_screen("setup", SetupScreen.new())
+	screens["home"].open_game.connect(open_game)
+	screens["home"].play_game.connect(func(g: Dictionary) -> void:
+		open_game(g)
+		screens["game"].start(false))
+	screens["library"].open_game.connect(open_game)
+	screens["game"].back.connect(go_back)
+	screens["setup"].finished.connect(func() -> void: show_screen("home"))
+
+	core.refresh_library()
+	var st: Dictionary = core.status()
+	show_screen("home" if st.get("setup_done", false) else "setup")
+
+
+func _register_inputs() -> void:
+	# L1 / R1 switch tabs (Q / E on a keyboard).
+	for action in [["tab_prev", JOY_BUTTON_LEFT_SHOULDER, KEY_Q], ["tab_next", JOY_BUTTON_RIGHT_SHOULDER, KEY_E]]:
+		if InputMap.has_action(action[0]):
+			continue
+		InputMap.add_action(action[0])
+		var pad := InputEventJoypadButton.new()
+		pad.button_index = action[1]
+		InputMap.action_add_event(action[0], pad)
+		var key := InputEventKey.new()
+		key.physical_keycode = action[2]
+		InputMap.action_add_event(action[0], key)
+
+
+func _header() -> Control:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 48)
+	m.add_theme_constant_override("margin_right", 48)
+	m.add_theme_constant_override("margin_top", 24)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 32)
+	m.add_child(h)
+	var logo := HBoxContainer.new()
+	logo.add_theme_constant_override("separation", 0)
+	logo.add_child(Style.label("Deck", 28, Style.TEXT, true))
+	logo.add_child(Style.label("Play", 28, accent, true))
+	h.add_child(logo)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	h.add_child(tabs)
+	tabs.add_child(Style.label("L1", 13, Style.MUTED, true))
+	for t in TABS:
+		var b := Button.new()
+		b.text = TAB_LABELS[t]
+		b.focus_mode = Control.FOCUS_NONE  # tabs change with L1/R1, focus stays in the content
+		b.toggle_mode = true
+		b.add_theme_stylebox_override("normal", Style.box(Color(0, 0, 0, 0), 999, 10))
+		b.add_theme_stylebox_override("pressed", Style.box(Style.TEXT, 999, 10))
+		b.add_theme_color_override("font_pressed_color", Style.BG)
+		b.add_theme_color_override("font_color", Style.TEXT_2)
+		b.pressed.connect(func() -> void: show_screen(t))
+		tabs.add_child(b)
+		tab_buttons[t] = b
+	tabs.add_child(Style.label("R1", 13, Style.MUTED, true))
+	return m
+
+
+func _footer() -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Style.box(Style.FOOTER, 0, 18))
+	footer = HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 28)
+	p.add_child(footer)
+	return p
+
+
+func _add_screen(id: String, screen: Control) -> void:
+	screen.name = id.capitalize()
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen.visible = false
+	screen.setup(core, accent)
+	content.add_child(screen)
+	screens[id] = screen
+
+
+func show_screen(id: String) -> void:
+	if current != "" and current != "game":
+		previous = current
+	current = id
+	for s in screens:
+		screens[s].visible = s == id
+	for t in tab_buttons:
+		tab_buttons[t].button_pressed = t == id
+	if id != "game":
+		screens[id].refresh()
+	_update_hints(screens[id].hints)
+	await get_tree().process_frame  # let new children enter the tree before focusing
+	screens[id].focus_first()
+
+
+func open_game(game: Dictionary) -> void:
+	screens["game"].show_game(game)
+	show_screen("game")
+
+
+func go_back() -> void:
+	if current == "game":
+		show_screen(previous)
+	elif current != "home":
+		show_screen("home")
+
+
+func _update_hints(hints: Array) -> void:
+	for c in footer.get_children():
+		c.queue_free()
+	for pair in hints:
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 8)
+		var key := PanelContainer.new()
+		key.add_theme_stylebox_override("panel", Style.box(Style.TEXT, 12, 4))
+		key.add_child(Style.label(" %s " % pair[0], 13, Style.BG, true))
+		item.add_child(key)
+		item.add_child(Style.label(str(pair[1]), 16, Style.TEXT_2))
+		footer.add_child(item)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(spacer)
+	footer.add_child(Style.label("In game: hold Select + Start to quit", 16, Style.MUTED))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("tab_next") or event.is_action_pressed("tab_prev"):
+		var step := 1 if event.is_action_pressed("tab_next") else -1
+		var idx := TABS.find(current)
+		if idx == -1:
+			idx = TABS.find(previous)
+		show_screen(TABS[(idx + step + TABS.size()) % TABS.size()])
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		go_back()
+		get_viewport().set_input_as_handled()

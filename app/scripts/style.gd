@@ -1,0 +1,106 @@
+extends RefCounted
+## Colors, sizes and the Godot Theme, matching the mockups (dark ground, one accent,
+## thick focus outline so the controller selection is always visible).
+
+const BG := Color("0D1015")
+const SURFACE := Color("161A21")
+const RAISED := Color("1E232C")
+const BORDER := Color("262C36")
+const FOOTER := Color("12161C")
+const TEXT := Color("F2F4F7")
+const TEXT_2 := Color("C7CDD6")
+const MUTED := Color("9AA3B2")
+const OK := Color("5FD39A")
+const WARN := Color("FFB020")
+const DEFAULT_ACCENT := Color("4CC2FF")
+
+const SYSTEMS := {
+	"nes": ["NES", "NES", Color("3B1E1E"), Color("7A3A3A")],
+	"snes": ["SNES", "Super Nintendo", Color("2A2A33"), Color("5B5B70")],
+	"n64": ["N64", "Nintendo 64", Color("1F2B22"), Color("3F6347")],
+	"gb": ["GB", "Game Boy", Color("262A1E"), Color("566040")],
+	"gbc": ["GBC", "Game Boy Color", Color("2A2033"), Color("5E4778")],
+	"gba": ["GBA", "Game Boy Advance", Color("1E2A47"), Color("3C5592")],
+	"nds": ["DS", "Nintendo DS", Color("2A2A2A"), Color("5E5E5E")],
+	"gc": ["GC", "GameCube", Color("2B2147"), Color("5A469A")],
+	"wii": ["Wii", "Wii", Color("23272E"), Color("525C6B")],
+	"psx": ["PSX", "PlayStation", Color("2A2620"), Color("5E5443")],
+	"ps2": ["PS2", "PlayStation 2", Color("1B2333"), Color("38507A")],
+	"psp": ["PSP", "PSP", Color("1E2E2B"), Color("3E6B62")],
+	"psvita": ["Vita", "PS Vita", Color("1E2433"), Color("44527A")],
+	"ps3": ["PS3", "PlayStation 3", Color("2A1E3F"), Color("4A3870")],
+	"genesis": ["MD", "Mega Drive / Genesis", Color("2E1F1F"), Color("6A4242")],
+	"segacd": ["SCD", "Sega CD", Color("2B2424"), Color("605050")],
+}
+
+
+static func system_info(system: String) -> Array:
+	if SYSTEMS.has(system):
+		return SYSTEMS[system]
+	return [system.to_upper(), system.to_upper(), RAISED, BORDER]
+
+
+static func box(color: Color, radius: int, pad: int = 0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(radius)
+	s.set_content_margin_all(pad)
+	return s
+
+
+static func focus_ring(accent: Color, radius: int = 18) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.draw_center = false
+	s.border_color = accent
+	s.set_border_width_all(4)
+	s.set_corner_radius_all(radius)
+	s.set_expand_margin_all(6)
+	return s
+
+
+static func build_theme(accent: Color) -> Theme:
+	var t := Theme.new()
+	t.default_font_size = 18
+	t.set_color("font_color", "Label", TEXT)
+
+	t.set_stylebox("normal", "Button", box(RAISED, 14, 14))
+	t.set_stylebox("hover", "Button", box(RAISED.lightened(0.06), 14, 14))
+	t.set_stylebox("pressed", "Button", box(RAISED.darkened(0.2), 14, 14))
+	t.set_stylebox("disabled", "Button", box(SURFACE, 14, 14))
+	t.set_stylebox("focus", "Button", focus_ring(accent))
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		t.set_color(c, "Button", TEXT)
+	t.set_color("font_disabled_color", "Button", MUTED)
+	t.set_font_size("font_size", "Button", 18)
+
+	t.set_stylebox("panel", "PanelContainer", box(SURFACE, 14, 16))
+	t.set_stylebox("panel", "Panel", box(SURFACE, 14))
+	t.set_constant("separation", "HBoxContainer", 16)
+	t.set_constant("separation", "VBoxContainer", 12)
+	t.set_constant("h_separation", "GridContainer", 18)
+	t.set_constant("v_separation", "GridContainer", 20)
+	return t
+
+
+static func label(text: String, size: int = 18, color: Color = TEXT, bold: bool = false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if bold:
+		var f := SystemFont.new()
+		f.font_weight = 700
+		l.add_theme_font_override("font", f)
+	return l
+
+
+static func primary_button(text: String, accent: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_stylebox_override("normal", box(accent, 14, 16))
+	b.add_theme_stylebox_override("hover", box(accent.lightened(0.1), 14, 16))
+	b.add_theme_stylebox_override("pressed", box(accent.darkened(0.15), 14, 16))
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, BG)
+	b.add_theme_font_size_override("font_size", 20)
+	return b

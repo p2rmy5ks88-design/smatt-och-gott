@@ -8,6 +8,7 @@
   deckplay-core configure | hotkeys | backup [--list] | restore NAME
   deckplay-core firmware-download ps3|psvita|psvita-font [--yes]
   deckplay-core versions | rollback COMMIT --yes
+  deckplay-core library             list games and recently played
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from .controllers import is_docked, list_joysticks, player_order
 from .download import DownloadError, download_firmware
 from . import rollback as rollback_mod
 from .launch import Launcher
+from .library import library_dict, record_play
 from .paths import Layout, find_removable_storage
 
 
@@ -183,6 +185,29 @@ def cmd_restore(args, layout: Layout) -> int:
     return 0
 
 
+def cmd_status(args, layout: Layout) -> int:
+    firmware = {s: any((layout.firmware / s).glob("*.PUP")) for s in ("ps3", "psvita")}
+    data = {"root": str(layout.root), "roms": str(layout.roms), "bios": str(layout.bios),
+            "firmware": firmware, "storage": [str(d) for d in find_removable_storage()],
+            "setup_done": (layout.root / ".setup-done").exists()}
+    _out(args, data, "\n".join(f"{k}: {v}" for k, v in data.items()))
+    return 0
+
+
+def cmd_setup_done(args, layout: Layout) -> int:
+    layout.root.mkdir(parents=True, exist_ok=True)
+    (layout.root / ".setup-done").write_text("1")
+    _out(args, {"ok": True}, "Setup marked as done")
+    return 0
+
+
+def cmd_library(args, layout: Layout) -> int:
+    data = library_dict(layout)
+    lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
+    _out(args, data, "\n".join(lines) or f"No games yet. Put them in {layout.roms}/<system>/")
+    return 0
+
+
 def cmd_launch(args, layout: Layout) -> int:
     launcher = Launcher.load(layout)
     plan = launcher.plan(args.rom, args.system, safe=args.safe)
@@ -195,6 +220,7 @@ def cmd_launch(args, layout: Layout) -> int:
         print(note, file=sys.stderr)
     if plan.command[0] in ("retroarch", "rpcs3") and not args.safe:
         _apply_configs(layout)  # picks up a controller plugged in since last time
+    record_play(layout, args.rom)
     return Launcher.run(plan)
 
 
@@ -206,6 +232,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
     sub.add_parser("storage")
+    sub.add_parser("status", help="folders, firmware and first-run state for the UI")
+    sub.add_parser("setup-done", help="mark the first-run setup as finished")
+    sub.add_parser("library", help="list games in ~/DeckPlay/roms")
     sub.add_parser("configure", help="write DeckPlay settings into the emulators")
     sub.add_parser("hotkeys", help="show the hotkeys that work in every emulator")
     b = sub.add_parser("backup", help="back up saves and save states")
@@ -237,7 +266,8 @@ def main(argv: list[str] | None = None) -> int:
                 "firmware": cmd_firmware, "configure": cmd_configure, "hotkeys": cmd_hotkeys,
                 "backup": cmd_backup, "restore": cmd_restore,
                 "firmware-download": cmd_firmware_download, "versions": cmd_versions,
-                "rollback": cmd_rollback}
+                "rollback": cmd_rollback, "library": cmd_library,
+                "status": cmd_status, "setup-done": cmd_setup_done}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())

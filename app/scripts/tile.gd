@@ -1,0 +1,45 @@
+extends Button
+## A game tile: system-colored cover (real artwork later), title underneath.
+## Focus outline comes from the theme.
+
+const Style = preload("res://scripts/style.gd")
+
+signal chosen(game: Dictionary)
+
+var game: Dictionary = {}
+
+
+func setup(g: Dictionary, size_px: Vector2 = Vector2(174, 174)) -> void:
+	game = g
+	var info: Array = Style.system_info(str(g.get("system", "")))
+	custom_minimum_size = Vector2(size_px.x, size_px.y + 56)
+	focus_mode = Control.FOCUS_ALL
+	add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	tooltip_text = str(g.get("title", ""))
+
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.add_theme_constant_override("separation", 8)
+	add_child(col)
+
+	var cover := PanelContainer.new()
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.custom_minimum_size = size_px
+	cover.add_theme_stylebox_override("panel", Style.box(info[2], 14, 14))
+	col.add_child(cover)
+	var sys := Style.label(info[0], 32, info[3], true)
+	sys.size_flags_vertical = Control.SIZE_SHRINK_END
+	sys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.add_child(sys)
+
+	var title := Style.label(str(g.get("title", "")), 16)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.custom_minimum_size.x = size_px.x
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(title)
+
+	pressed.connect(func() -> void: chosen.emit(game))
