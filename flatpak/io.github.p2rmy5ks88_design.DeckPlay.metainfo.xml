@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.p2rmy5ks88_design.DeckPlay</id>
+  <name>DeckPlay</name>
+  <summary>Plug-and-play emulation launcher for Steam Deck</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      DeckPlay bundles pre-configured emulators behind one controller-first launcher.
+      Put your own games and BIOS dumps in the DeckPlay folder and play: one set of
+      hotkeys for every emulator, automatic save backups, and PS3 / PS Vita firmware
+      downloaded straight from Sony when you ask for it.
+    </p>
+    <p>
+      DeckPlay does not include any games, BIOS files, firmware or keys.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.p2rmy5ks88_design.DeckPlay.desktop</launchable>
+  <url type="homepage">https://github.com/p2rmy5ks88-design/smatt-och-gott/tree/steamdeck-emulator</url>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>gamepad</control>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-11-29">
+      <description>
+        <p>First test build: launcher, RetroArch with NES, RPCS3, BIOS and firmware setup.</p>
+      </description>
+    </release>
+  </releases>
+</component>

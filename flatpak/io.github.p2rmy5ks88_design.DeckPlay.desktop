@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DeckPlay
+GenericName=Emulation launcher
+Comment=Play your retro and console games with a controller
+Exec=deckplay
+Icon=io.github.p2rmy5ks88_design.DeckPlay
+Terminal=false
+Categories=Game;Emulator;
+Keywords=emulator;retro;games;steam deck;

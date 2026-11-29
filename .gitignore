@@ -23,3 +23,6 @@ __pycache__/
 
 # Godot editor cache
 app/.godot/
+
+# Exported launcher (built by Godot)
+build/

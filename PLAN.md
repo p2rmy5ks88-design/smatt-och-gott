@@ -81,7 +81,8 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [x] GitHub Actions: lint + test + build artifact on every push to this branch
 - [x] Write `CONTRIBUTING.md` including the legal ground rules above
 - [x] Flatpak builds in CI (first run passed, artifact: deckplay-x86_64.flatpak)
-- [ ] Install the CI Flatpak on a real Deck and run `deckplay-core init`
+- [x] Launcher packaged in the Flatpak: exported Godot player, app icon, menu entry, app details (`flatpak/README.md`)
+- [ ] Install the CI Flatpak on a real Deck, open DeckPlay, add it to Steam for Game Mode
 - [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
 
 ### Phase 1 — Packaging spike: prove the hard systems (week 2–4)

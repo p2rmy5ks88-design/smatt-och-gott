@@ -57,6 +57,35 @@ jobs:
         run: |
           ./godot --headless --path app -s res://tests/test_runner.gd 2>&1 | tee ui.log
           ! grep -E "SCRIPT ERROR|^ERROR" ui.log
+      - name: Cache export template
+        id: tpl
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-linux-template-${{ env.GODOT_VERSION }}
+      - name: Download export template (Linux release only)
+        if: steps.tpl.outputs.cache-hit != 'true'
+        run: |
+          D=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$D"
+          curl -sSL -o tpl.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -j tpl.tpz templates/linux_release.x86_64 templates/version.txt -d "$D"
+          rm tpl.tpz
+      - name: Export launcher
+        run: |
+          mkdir -p build/launcher
+          ./godot --headless --path app --export-release "Linux" ../build/launcher/deckplay-launcher.x86_64
+          test -s build/launcher/deckplay-launcher.x86_64
+      - name: Smoke-test exported launcher
+        run: |
+          chmod +x build/launcher/deckplay-launcher.x86_64
+          DECKPLAY_UI_FAKE=$PWD/app/tests/fake ./build/launcher/deckplay-launcher.x86_64 --headless --quit-after 120 2>&1 | tee run.log
+          ! grep -E "SCRIPT ERROR|^ERROR" run.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher
+          path: build/launcher/
+          retention-days: 7
 
   flatpak:
     name: Flatpak build
@@ -67,6 +96,10 @@ jobs:
       options: --privileged
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher
+          path: build/launcher
       - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
         timeout-minutes: 60
         with:
