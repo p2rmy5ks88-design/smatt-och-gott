@@ -73,3 +73,20 @@ def test_cli_launch_dry_run(tmp_path, monkeypatch, capsys):
     # retroarch isn't installed on the test machine, so this reports the problem
     assert data["system"] == "nes"
     assert code == (0 if data["ok"] else 3)
+
+
+def test_netplay_options(tmp_path, monkeypatch):
+    layout, cores, launcher = _setup(tmp_path, monkeypatch)
+    rom = tmp_path / "x.nes"
+    rom.write_bytes(b"")
+    host = launcher.plan(rom, netplay_host=True)
+    assert host.ok and host.command[1] == "--host"
+    join = launcher.plan(rom, netplay_join="192.168.1.20")
+    assert join.command[1:3] == ["--connect", "192.168.1.20"]
+    bad = launcher.plan(rom, netplay_join="1.2.3.4; rm -rf ~")
+    assert not bad.ok
+    eboot = tmp_path / "EBOOT.BIN"
+    eboot.write_bytes(b"")
+    (layout.firmware / "ps3").mkdir(parents=True)
+    (layout.firmware / "ps3" / "PS3UPDAT.PUP").write_bytes(b"x")
+    assert any("RetroArch consoles" in p for p in launcher.plan(eboot, "ps3", netplay_host=True).problems)

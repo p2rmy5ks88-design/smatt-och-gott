@@ -7,6 +7,7 @@ installed) instead of the emulator opening and failing with a cryptic error.
 from __future__ import annotations
 
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -17,6 +18,7 @@ from pathlib import Path
 from .paths import Layout
 
 DEFAULT_LIBRETRO = "/app/lib/libretro"
+_HOST = re.compile(r"^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$")
 
 
 @dataclass
@@ -61,8 +63,17 @@ class Launcher:
                    if rom.suffix.lower() in cfg["extensions"] and rom.suffix]
         return matches[0] if len(matches) == 1 else None
 
-    def plan(self, rom: str | Path, system: str | None = None, safe: bool = False) -> LaunchPlan:
+    def plan(self, rom: str | Path, system: str | None = None, safe: bool = False,
+             netplay_host: bool = False, netplay_join: str | None = None) -> LaunchPlan:
         plan = self._plan(rom, system)
+        if (netplay_host or netplay_join) and plan.command:
+            if plan.command[0] != "retroarch":
+                plan.problems.append("Online play works for RetroArch consoles (NES to PS1) only.")
+            elif netplay_join and not _HOST.match(netplay_join):
+                plan.problems.append(f"'{netplay_join}' isn't an address. Use the one your friend sees, e.g. 192.168.1.20.")
+            else:
+                extra = ["--host"] if netplay_host else ["--connect", netplay_join]
+                plan.command[1:1] = extra
         if safe and plan.command:
             if plan.command[0] == "retroarch":
                 from .configs import write_safe_retroarch

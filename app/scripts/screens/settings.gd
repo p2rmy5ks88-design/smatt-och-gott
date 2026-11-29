@@ -12,6 +12,9 @@ var col: VBoxContainer
 var network_toggle: CheckButton
 var backups_box: VBoxContainer
 var first_control: Control
+var ra_user: LineEdit
+var ra_pass: LineEdit
+var ra_hardcore: CheckButton
 
 
 func setup(core_node: Node, accent_color: Color) -> void:
@@ -71,6 +74,23 @@ func refresh() -> void:
 	decky.add_child(network_toggle)
 	first_control = network_toggle
 
+	var ra := _section("RetroAchievements", "Sign in once: achievements work in RetroArch consoles and PS2. "
+		+ "Your password is only sent to retroachievements.org, never stored.")
+	var acc: Dictionary = core.run_json(["achievements", "status"])
+	if acc.get("signed_in", false):
+		ra.add_child(Style.label("Signed in as " + str(acc.get("username", "")), 17, Style.OK, true))
+		_button(ra, "Sign out", func() -> void:
+			core.run_json(["achievements", "logout"])
+			refresh()
+			focus_first())
+	else:
+		ra_user = _field(ra, "Username", false)
+		ra_pass = _field(ra, "Password", true)
+		ra_hardcore = CheckButton.new()
+		ra_hardcore.text = "Hardcore mode (no save states, more points)"
+		ra.add_child(ra_hardcore)
+		_button(ra, "Sign in", sign_in)
+
 	var keys := _section("Hotkeys", "Hold Select and press:")
 	for line in core.hotkeys():
 		keys.add_child(Style.label(str(line), 17, Style.TEXT_2))
@@ -93,6 +113,32 @@ func refresh() -> void:
 		+ "two cores (Snes9x, Genesis Plus GX) allow non-commercial use only, so DeckPlay is always free. "
 		+ "DeckPlay includes no games, BIOS files, firmware or keys.")
 	about.add_child(Style.label("Licenses: docs/LICENSES.md in the DeckPlay repository", 15, Style.MUTED))
+
+
+func _field(parent: Control, placeholder: String, secret: bool) -> LineEdit:
+	var f := LineEdit.new()
+	f.placeholder_text = placeholder + "  (Steam + X for keyboard)"
+	f.secret = secret
+	f.custom_minimum_size.x = 420
+	f.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	f.add_theme_stylebox_override("normal", Style.box(Style.RAISED, 12, 12))
+	f.add_theme_stylebox_override("focus", Style.focus_ring(accent, 14))
+	parent.add_child(f)
+	return f
+
+
+func sign_in() -> void:
+	var user := ra_user.text.strip_edges()
+	if user == "" or ra_pass.text == "":
+		message.emit("RetroAchievements", "Enter your username and password.")
+		return
+	var r: Dictionary = await core.achievements_login(user, ra_pass.text, ra_hardcore.button_pressed)
+	ra_pass.text = ""
+	if r.get("ok", false):
+		message.emit("RetroAchievements", "Signed in as %s. Achievements are on." % str(r.get("username", user)))
+		refresh()
+	else:
+		message.emit("RetroAchievements", str(r.get("error", "Sign-in failed")))
 
 
 func _list_backups() -> void:

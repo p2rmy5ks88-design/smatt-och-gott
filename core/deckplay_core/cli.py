@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -33,6 +34,7 @@ from .importer import import_games
 from .launch import Launcher
 from .selftest import as_dict as selftest_dict, run_selftest
 from . import settings as user_settings
+from . import achievements
 from . import cloud
 from . import steam
 from . import transfer
@@ -316,6 +318,35 @@ def cmd_favorite(args, layout: Layout) -> int:
     return 0
 
 
+def cmd_achievements(args, layout: Layout) -> int:
+    if args.action == "login":
+        import getpass
+        user = args.username or (input("RetroAchievements username: ") if not args.json else "")
+        password = os.environ.get("DECKPLAY_RA_PASSWORD") or (
+            getpass.getpass("Password (not stored): ") if sys.stdin.isatty() else sys.stdin.readline().rstrip("\n"))
+        if not user or not password:
+            raise ValueError("Username and password are needed")
+        try:
+            account = achievements.login(user, password)
+        except achievements.LoginError as e:
+            _out(args, {"ok": False, "error": str(e)}, str(e))
+            return 1
+        achievements.save(layout, account, hardcore=args.hardcore)
+        _apply_configs(layout)
+        _out(args, {"ok": True, "username": account["username"]},
+             f"Signed in as {account['username']}. Achievements are on in RetroArch and PCSX2.")
+    elif args.action == "logout":
+        achievements.logout(layout)
+        _apply_configs(layout)
+        _out(args, {"ok": True}, "Signed out of RetroAchievements.")
+    else:
+        acc = achievements.load(layout)
+        _out(args, {"ok": True, "signed_in": bool(acc), "username": (acc or {}).get("username"),
+                    "hardcore": bool((acc or {}).get("hardcore"))},
+             f"Signed in as {acc['username']}" if acc else "Not signed in")
+    return 0
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -325,7 +356,8 @@ def cmd_library(args, layout: Layout) -> int:
 
 def cmd_launch(args, layout: Layout) -> int:
     launcher = Launcher.load(layout)
-    plan = launcher.plan(args.rom, args.system, safe=args.safe)
+    plan = launcher.plan(args.rom, args.system, safe=args.safe,
+                         netplay_host=args.host_online, netplay_join=args.join)
     if args.dry_run or not plan.ok:
         text = " ".join(plan.command) if plan.ok else "Can't start this game:\n  " + \
             "\n  ".join(plan.problems)
@@ -364,6 +396,10 @@ def main(argv: list[str] | None = None) -> int:
     fv = sub.add_parser("favorite", help="mark a game as favorite: favorite ROM on|off")
     fv.add_argument("rom")
     fv.add_argument("state")
+    ac = sub.add_parser("achievements", help="RetroAchievements: status | login [USER] [--hardcore] | logout")
+    ac.add_argument("action", choices=["status", "login", "logout"])
+    ac.add_argument("username", nargs="?")
+    ac.add_argument("--hardcore", action="store_true")
     sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
@@ -378,6 +414,8 @@ def main(argv: list[str] | None = None) -> int:
     l.add_argument("rom")
     l.add_argument("--system", help="e.g. nes, ps3 (default: guess from folder/extension)")
     l.add_argument("--safe", action="store_true", help="start with default settings")
+    l.add_argument("--host-online", action="store_true", help="netplay: host a game a friend can join")
+    l.add_argument("--join", metavar="ADDRESS", help="netplay: join a friend's game")
     l.add_argument("--dry-run", action="store_true", help="show the command without running it")
     s = sub.add_parser("scan")
     s.add_argument("path")
@@ -404,7 +442,7 @@ def main(argv: list[str] | None = None) -> int:
                 "selftest": cmd_selftest, "steam-sync": cmd_steam_sync,
                 "settings": cmd_settings, "import": cmd_import,
                 "transfer": cmd_transfer, "cloud": cmd_cloud,
-                "favorite": cmd_favorite}
+                "favorite": cmd_favorite, "achievements": cmd_achievements}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())

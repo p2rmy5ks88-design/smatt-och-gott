@@ -95,6 +95,11 @@ func run() -> void:
 	await frames()
 	check(not main.overlay.visible, "OK closes the message")
 	main.core.fake_game_result = {"exit_code": 0, "output": ""}
+	check(game.join_field != null, "NES games offer online play")
+	game.join_field.text = "192.168.1.20"
+	game.start(false, ["--join", "192.168.1.20"])
+	await frames(3)
+	check(main.core.calls.any(func(c): return c.size() > 3 and c[0] == "launch" and "--join" in c), "Join passes the friend's address")
 
 	main.core.fake_overrides["launch"] = {"ok": false, "problems": ["PS3 firmware isn't installed."]}
 	started = game.start(false)
@@ -163,6 +168,16 @@ func run() -> void:
 	settings.network_toggle.button_pressed = true
 	check(last_call(main) == ["settings", "retroarch_network_commands", "on"], "turning it on saves the setting")
 	check(settings.backups_box.get_child_count() == 2, "backups listed with Restore buttons")
+	settings.ra_user.text = "DeckFan"
+	settings.ra_pass.text = "secret"
+	main.core.fake_overrides["achievements"] = {"ok": true, "username": "DeckFan"}
+	await settings.sign_in()
+	check(main.overlay_text.text.contains("Signed in as DeckFan"), "RetroAchievements sign-in works")
+	check(not main.core.calls.any(func(c): return "secret" in c), "the password never appears in a command")
+	check(OS.get_environment("DECKPLAY_RA_PASSWORD") == "", "the password is cleared afterwards")
+	main.overlay_button.pressed.emit()
+	main.core.fake_overrides.erase("achievements")
+	await frames(2)
 	await settings.show_versions()
 	check(main.overlay.visible and main.overlay_text.text.contains("single file"), "rollback explains when it isn't available")
 	main.overlay_button.pressed.emit()

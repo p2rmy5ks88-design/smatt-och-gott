@@ -63,6 +63,9 @@ def retroarch_settings(layout: Layout, player_order: list[int] | None = None) ->
     network = user_settings.load(layout)["retroarch_network_commands"]
     s["network_cmd_enable"] = "true" if network else "false"
     s["network_cmd_port"] = "55355"
+    from . import achievements
+    s.update(achievements.retroarch_settings(layout))
+    s["netplay_nickname"] = (achievements.load(layout) or {}).get("username", "") or "DeckPlay"
     hk = load_hotkeys()
     keys = hk["retroarch"]
     s[keys["modifier"]] = str(hk["modifier"]["index"])
@@ -272,6 +275,8 @@ def write_pcsx2(layout: Layout, path: Path | None = None) -> Path:
     found = sorted(p.name for p in bios.iterdir() if p.is_file() and p.suffix.lower() == ".bin")
     if found:
         settings.append(("Filenames", "BIOS", found[0]))
+    from . import achievements
+    settings += achievements.pcsx2_settings(layout)
     settings += [("Pad1", k, v) for k, v in PCSX2_PAD.items()]
     settings += [("Hotkeys", k, v) for k, v in PCSX2_HOTKEYS.items()]
     for section, key, value in settings:

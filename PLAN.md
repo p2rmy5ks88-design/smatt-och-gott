@@ -136,8 +136,8 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** play on Deck, continue on a second Deck with the same save
 
 ### Phase 6 — Extras that make it great (week 14–20)
-- [ ] RetroAchievements: single login applied to every supported emulator
-- [ ] Netplay setup for RetroArch + Dolphin
+- [x] RetroAchievements: one sign-in (token only, password never stored) applied to RetroArch and PCSX2; hardcore option
+- [x] Netplay for RetroArch consoles: Host / Join a friend's address from the game page (Dolphin not packaged)
 - [ ] Community per-game presets (opt-in download, like ProtonDB for emulator settings)
 - [ ] Optional fast-track updates per emulator (beta channel)
 - [ ] HDR in RetroArch where SteamOS supports it; light-gun / gyro profiles

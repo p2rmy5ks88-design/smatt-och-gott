@@ -11,6 +11,8 @@ var hints: Array = [["A", "Select"], ["B", "Back"]]
 var game: Dictionary = {}
 var play_button: Button
 var problems_box: VBoxContainer
+var join_field: LineEdit
+const RETROARCH_SYSTEMS := ["nes", "snes", "gb", "gbc", "gba", "genesis", "segacd", "n64", "psx"]
 
 
 func setup(core_node: Node, accent_color: Color) -> void:
@@ -71,6 +73,26 @@ func show_game(g: Dictionary) -> void:
 	problems_box = VBoxContainer.new()
 	col.add_child(problems_box)
 
+	if str(g.get("system", "")) in RETROARCH_SYSTEMS:
+		var online := HBoxContainer.new()
+		online.add_theme_constant_override("separation", 10)
+		col.add_child(online)
+		online.add_child(Style.label("Online with a friend:", 17, Style.TEXT_2))
+		var host := Button.new()
+		host.text = "Host"
+		host.pressed.connect(func() -> void: start(false, ["--host-online"]))
+		online.add_child(host)
+		join_field = LineEdit.new()
+		join_field.placeholder_text = "Friend's address"
+		join_field.custom_minimum_size.x = 220
+		join_field.add_theme_stylebox_override("normal", Style.box(Style.RAISED, 12, 10))
+		join_field.add_theme_stylebox_override("focus", Style.focus_ring(accent, 14))
+		online.add_child(join_field)
+		var join := Button.new()
+		join.text = "Join"
+		join.pressed.connect(func() -> void: start(false, ["--join", join_field.text.strip_edges()]))
+		online.add_child(join)
+
 	var keys := PanelContainer.new()
 	keys.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 14, 18))
 	col.add_child(keys)
@@ -83,10 +105,10 @@ func show_game(g: Dictionary) -> void:
 
 
 ## Returns true when the game was started.
-func start(safe: bool) -> bool:
+func start(safe: bool, extra: Array = []) -> bool:
 	for c in problems_box.get_children():
 		c.queue_free()
-	var problems: Array = core.launch_problems(str(game.get("path", "")), safe)
+	var problems: Array = core.launch_problems(str(game.get("path", "")), safe, extra)
 	if not problems.is_empty():
 		problems_box.add_child(Style.label("This game can't start yet:", 18, Style.WARN, true))
 		for p in problems:
@@ -96,7 +118,7 @@ func start(safe: bool) -> bool:
 		return false
 	if core.game_running:
 		return false
-	core.launch(str(game.get("path", "")), safe)  # runs in the background; main shows "Playing"
+	core.launch(str(game.get("path", "")), safe, extra)  # runs in the background; main shows "Playing"
 	return true
 
 

@@ -103,10 +103,11 @@ func hotkeys() -> Array:
 
 
 ## Check a game can start; returns [] when fine, else plain-language problems.
-func launch_problems(path: String, safe: bool = false) -> Array:
+func launch_problems(path: String, safe: bool = false, extra: Array = []) -> Array:
 	var args: Array = ["launch", path, "--dry-run"]
 	if safe:
 		args.append("--safe")
+	args.append_array(extra)
 	var plan := run_json(args)
 	if plan.get("ok", false):
 		return []
@@ -124,12 +125,13 @@ var fake_game_result: Dictionary = {"exit_code": 0, "output": ""}
 
 ## Start the game; the UI stays responsive and gets game_finished when it closes,
 ## with the exit code and the last lines of output (to explain a crash).
-func launch(path: String, safe: bool = false) -> bool:
+func launch(path: String, safe: bool = false, extra: Array = []) -> bool:
 	if game_running:
 		return false
 	var args: Array = ["launch", path]
 	if safe:
 		args.append("--safe")
+	args.append_array(extra)
 	calls.append(args.duplicate())
 	game_running = true
 	game_started.emit(path)
@@ -222,6 +224,18 @@ func _notification(what: int) -> void:
 func set_favorite(path: String, on: bool) -> void:
 	run_json(["favorite", path, "on" if on else "off"])
 	refresh_library()
+
+
+## The password goes to the core through the environment (never on a command line,
+## never stored); only the token RetroAchievements returns is kept.
+func achievements_login(user: String, password: String, hardcore: bool) -> Dictionary:
+	var args: Array = ["achievements", "login", user]
+	if hardcore:
+		args.append("--hardcore")
+	OS.set_environment("DECKPLAY_RA_PASSWORD", password)
+	var r: Dictionary = await run_json_async(args)
+	OS.unset_environment("DECKPLAY_RA_PASSWORD")
+	return r
 
 
 func selftest() -> Dictionary:
