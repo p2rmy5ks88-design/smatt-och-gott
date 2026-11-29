@@ -167,6 +167,10 @@ func download_firmware(target: String) -> Dictionary:
 	return await run_json_async(["firmware-download", target, "--yes"])
 
 
+func steam_sync() -> Dictionary:
+	return await run_json_async(["steam-sync"])
+
+
 func selftest() -> Dictionary:
 	return await run_json_async(["selftest"])
 

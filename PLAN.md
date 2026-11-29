@@ -87,7 +87,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
 
 ### Phase 1 — Packaging spike: prove the hard systems (week 2–4)
-- [~] Flatpak manifest bundling RetroArch + cores — RetroArch 1.22.2 + NES core (fceumm) build in CI. To do: more cores, launch test in Game Mode on a Deck
+- [x] Flatpak manifest bundling RetroArch + cores: NES, SNES, GB/GBC, GBA, Mega Drive/Sega CD, N64, PS1 + PCSX2 (PS2); all checked inside the installed package by CI
 - [~] Add RPCS3 inside the Flatpak — RPCS3 0.0.43-20372 builds in CI. To do: boot test on a Deck (guide: `docs/decisions/0001-ps3-rpcs3.md`)
 - [ ] **Xenia Canary via Wine/Proton** inside the sandbox: boot test, measure FPS. Go/no-go decision
 - [ ] Switch emulator: pick the fork, check its license and maintenance, boot a homebrew `.nro`. Go/no-go decision
@@ -120,10 +120,10 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** a new user can go from install to playing without leaving Game Mode
 
 ### Phase 4 — Steam & Decky integration (week 10–14)
-- [ ] One-tap "Add all games to Steam" with artwork; re-sync automatically when ROMs change
-- [ ] Decky plugin: per-game quick settings (resolution, FPS limit, shader, hotkey cheat sheet)
-- [ ] Decky plugin: talks to the core service over a local socket
-- [ ] **Built-in install:** the app installs/updates its Decky plugin if Decky Loader is present (with user consent)
+- [~] "Add to Steam library": one entry per game, keeps other shortcuts, refuses while Steam runs (`steam-sync`). To do: artwork, automatic re-sync
+- [~] Decky plugin: RetroArch in-game actions (opt-in), hotkey cheat sheet, install check; built + tested in CI. To do: per-game resolution / FPS / shader
+- [x] Decky plugin talks to the core via `flatpak run --command=deckplay-core` (no extra socket needed)
+- [ ] ~~Built-in install~~: not possible from the sandbox (Decky's folder is root-owned). Install from ZIP until it's in the Decky store
 - [ ] Submit the plugin to the Decky store
 - [ ] **Done when:** games launch from the Steam library and the sidebar panel controls them
 

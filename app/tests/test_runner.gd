@@ -59,6 +59,17 @@ func run() -> void:
 	check(lib.tiles.size() == 2, "NES filter shows 2 games (got %d)" % lib.tiles.size())
 	check(lib.system_buttons.size() == 5, "sidebar lists All + 4 consoles")
 	lib.set_filter("")
+	main.core.fake_overrides["steam-sync"] = {"ok": false, "error": "Steam is running. Switch to Desktop Mode, exit Steam"}
+	lib.sync_steam()
+	await frames(3)
+	check(main.overlay.visible and main.overlay_title.text == "Couldn't add to Steam", "Steam sync explains when Steam must be closed")
+	main.overlay_button.pressed.emit()
+	main.core.fake_overrides["steam-sync"] = {"ok": true, "accounts": [{"account": "1", "total_deckplay": 5}]}
+	lib.sync_steam()
+	await frames(3)
+	check(main.overlay_text.text.begins_with("5 games"), "Steam sync reports how many games were added")
+	main.overlay_button.pressed.emit()
+	await frames()
 
 	print("Game page")
 	lib.tiles[0].pressed.emit()

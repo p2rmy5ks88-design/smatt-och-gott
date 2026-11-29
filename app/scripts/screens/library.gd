@@ -5,6 +5,7 @@ const Style = preload("res://scripts/style.gd")
 const Tile = preload("res://scripts/tile.gd")
 
 signal open_game(game: Dictionary)
+signal message(title: String, text: String)
 
 var core: Node
 var accent: Color
@@ -15,6 +16,7 @@ var grid: GridContainer
 var heading: Label
 var tiles: Array = []
 var system_buttons: Dictionary = {}
+var steam_button: Button
 
 
 func setup(core_node: Node, accent_color: Color) -> void:
@@ -31,8 +33,15 @@ func setup(core_node: Node, accent_color: Color) -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 16)
 	add_child(right)
+	var top := HBoxContainer.new()
+	right.add_child(top)
 	heading = Style.label("All games", 26, Style.TEXT, true)
-	right.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(heading)
+	steam_button = Button.new()
+	steam_button.text = "Add to Steam library"
+	steam_button.pressed.connect(sync_steam)
+	top.add_child(steam_button)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -111,3 +120,18 @@ func focus_first() -> void:
 		tiles[0].grab_focus()
 	elif system_buttons.has(""):
 		system_buttons[""].grab_focus()
+
+
+func sync_steam() -> void:
+	steam_button.disabled = true
+	steam_button.text = "Adding…"
+	var r: Dictionary = await core.steam_sync()
+	steam_button.disabled = false
+	steam_button.text = "Add to Steam library"
+	if r.get("ok", false):
+		var n := 0
+		for a in r.get("accounts", []):
+			n = max(n, int(a.get("total_deckplay", 0)))
+		message.emit("Added to Steam", "%d game%s will show in your Steam library under Non-Steam the next time Steam starts." % [n, "" if n == 1 else "s"])
+	else:
+		message.emit("Couldn't add to Steam", str(r.get("error", "Unknown problem")))

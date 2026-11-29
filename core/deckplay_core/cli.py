@@ -10,6 +10,7 @@
   deckplay-core versions | rollback COMMIT --yes
   deckplay-core library             list games and recently played
   deckplay-core selftest            check emulators and cores work here
+  deckplay-core steam-sync [--remove]   games in the Steam library
 """
 
 from __future__ import annotations
@@ -29,8 +30,17 @@ from .download import DownloadError, download_firmware
 from . import rollback as rollback_mod
 from .launch import Launcher
 from .selftest import as_dict as selftest_dict, run_selftest
-from .library import library_dict, record_play
+from . import settings as user_settings
+from . import steam
+from .library import library_dict, list_games, record_play
 from .paths import Layout, find_removable_storage
+
+
+SYSTEM_NAMES = {
+    "nes": "NES", "snes": "SNES", "gb": "Game Boy", "gbc": "Game Boy Color",
+    "gba": "Game Boy Advance", "genesis": "Mega Drive", "segacd": "Sega CD", "n64": "N64",
+    "psx": "PlayStation", "ps2": "PS2", "ps3": "PS3",
+}
 
 
 def _out(args, data: dict, text: str) -> None:
@@ -216,6 +226,36 @@ def cmd_selftest(args, layout: Layout) -> int:
     return 0 if data["ok"] else 1
 
 
+def cmd_steam_sync(args, layout: Layout) -> int:
+    games = [] if args.remove else [g.__dict__ for g in list_games(layout)]
+    labels = {s: s.upper() for s in Launcher.load(layout).systems}
+    labels.update(SYSTEM_NAMES)
+    result = steam.sync(layout, games, labels, force=args.force)
+    if result["ok"]:
+        lines = [f"Steam account {a['account']}: {a['total_deckplay']} DeckPlay games "
+                 f"({a['added']} new, {a['removed']} removed, {a['kept_other']} other shortcuts kept)"
+                 for a in result["accounts"]]
+        lines.append("Start Steam again to see them.")
+        text = "\n".join(lines)
+    else:
+        text = result["error"]
+    _out(args, result, text)
+    return 0 if result["ok"] else 1
+
+
+def cmd_settings(args, layout: Layout) -> int:
+    if args.key is None:
+        values = user_settings.load(layout)
+    else:
+        if args.value is None:
+            raise ValueError("Give a value, e.g. `settings retroarch_network_commands on`")
+        values = user_settings.save(layout, args.key, user_settings.parse_value(args.key, args.value))
+        configs.write_retroarch(layout)  # apply right away
+    _out(args, {"ok": True, "settings": values},
+         "\n".join(f"{k}: {v}" for k, v in values.items()))
+    return 0
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -247,6 +287,12 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
     sub.add_parser("storage")
+    ss = sub.add_parser("steam-sync", help="add your games to the Steam library (Steam must be closed)")
+    ss.add_argument("--force", action="store_true", help="write even if Steam seems to be running")
+    ss.add_argument("--remove", action="store_true", help="remove all DeckPlay games from Steam")
+    st = sub.add_parser("settings", help="show or change a setting")
+    st.add_argument("key", nargs="?")
+    st.add_argument("value", nargs="?")
     sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
@@ -284,7 +330,8 @@ def main(argv: list[str] | None = None) -> int:
                 "firmware-download": cmd_firmware_download, "versions": cmd_versions,
                 "rollback": cmd_rollback, "library": cmd_library,
                 "status": cmd_status, "setup-done": cmd_setup_done,
-                "selftest": cmd_selftest}
+                "selftest": cmd_selftest, "steam-sync": cmd_steam_sync,
+                "settings": cmd_settings}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())

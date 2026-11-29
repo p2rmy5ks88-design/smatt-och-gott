@@ -59,6 +59,10 @@ def retroarch_settings(layout: Layout, player_order: list[int] | None = None) ->
         "quit_press_twice": "false",         # Select + Start quits at once
         "config_save_on_exit": "true",
     }
+    from . import settings as user_settings
+    network = user_settings.load(layout)["retroarch_network_commands"]
+    s["network_cmd_enable"] = "true" if network else "false"
+    s["network_cmd_port"] = "55355"
     hk = load_hotkeys()
     keys = hk["retroarch"]
     s[keys["modifier"]] = str(hk["modifier"]["index"])

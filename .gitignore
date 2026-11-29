@@ -26,3 +26,7 @@ app/.godot/
 
 # Exported launcher (built by Godot)
 build/
+
+# Decky plugin build output
+decky/node_modules/
+decky/dist/

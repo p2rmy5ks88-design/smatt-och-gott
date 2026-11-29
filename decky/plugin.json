@@ -1,0 +1,11 @@
+{
+  "name": "DeckPlay",
+  "author": "DeckPlay contributors",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["emulation", "retroarch", "utility"],
+    "description": "Quick controls for games started from DeckPlay: save and load states, fast forward, screenshots, quit, hotkey cheat sheet and an install check.",
+    "image": ""
+  }
+}

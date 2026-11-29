@@ -13,6 +13,8 @@ finish-args:
   # Shared DeckPlay folder and SD cards / USB drives (SteamOS mounts them in /run/media)
   - --filesystem=~/DeckPlay:create
   - --filesystem=/run/media
+  # Add games to the Steam library (shortcuts.vdf in each Steam account)
+  - --filesystem=~/.local/share/Steam/userdata
   # Official firmware downloads from Sony and cloud sync (later phases)
   - --share=network
   # Graphics, audio, controllers for the launcher and emulators

@@ -65,6 +65,7 @@ func _ready() -> void:
 		open_game(g)
 		screens["game"].start(false))
 	screens["library"].open_game.connect(open_game)
+	screens["library"].message.connect(func(t: String, x: String) -> void: _show_message(t, x))
 	screens["game"].back.connect(go_back)
 	screens["setup"].finished.connect(func() -> void: show_screen("home"))
 

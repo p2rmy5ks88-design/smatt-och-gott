@@ -1,0 +1,22 @@
+{
+  "name": "deckplay-decky",
+  "version": "0.1.0",
+  "description": "Decky Loader plugin for DeckPlay",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "rollup -c",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@decky/rollup": "1.0.2",
+    "@types/react": "18.3.3",
+    "rollup": "4.69.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@decky/api": "1.1.3",
+    "@decky/ui": "5.0.2",
+    "react-icons": "5.7.0"
+  }
+}
