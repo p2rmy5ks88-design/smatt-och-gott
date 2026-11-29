@@ -1,0 +1,197 @@
+import tarfile
+
+import pytest
+
+from deckplay_core import configs
+from deckplay_core.backup import (backup_if_new_version, create_backup, list_backups,
+                                  restore_backup)
+from deckplay_core.cli import main
+from deckplay_core.controllers import is_docked, list_joysticks, player_order
+from deckplay_core.firmware import FirmwareDB
+from deckplay_core.launch import Launcher
+from deckplay_core.paths import Layout
+
+# --- RetroArch config ------------------------------------------------------
+
+def test_merge_keeps_user_lines_and_replaces_managed(tmp_path):
+    old = '# my comment\nvideo_driver = "vulkan"\nsystem_directory = "/old"\n'
+    new = configs.merge_cfg(old, {"system_directory": "/new", "added": "1"})
+    assert new.splitlines() == ['# my comment', 'video_driver = "vulkan"',
+                                'system_directory = "/new"', 'added = "1"']
+    assert configs.merge_cfg(new, {"system_directory": "/new", "added": "1"}) == new
+
+
+def test_write_retroarch_sets_paths_hotkeys_and_players(tmp_path):
+    layout = Layout(tmp_path / "home")
+    cfg = tmp_path / "ra" / "retroarch.cfg"
+    cfg.parent.mkdir()
+    cfg.write_text('video_driver = "vulkan"\n')
+    configs.write_retroarch(layout, cfg, player_order=[1, 0])
+    values = configs.read_cfg(cfg.read_text())
+    assert values["video_driver"] == "vulkan"
+    assert values["system_directory"] == str(layout.bios)
+    assert values["input_enable_hotkey_btn"] == "6"      # Select
+    assert values["input_save_state_btn"] == "5"         # R1
+    assert values["input_player1_joypad_index"] == "1"   # external pad first
+    assert (layout.saves / "retroarch").is_dir()
+
+
+def test_hotkey_help_is_readable():
+    lines = configs.hotkey_help()
+    assert "Select + R1: Save state" in lines and len(lines) == 6
+
+
+# --- controllers -----------------------------------------------------------
+
+DEVICES = """I: Bus=0003 Vendor=28de Product=1205 Version=0111
+N: Name="Valve Software Steam Deck Controller"
+H: Handlers=event5 js0
+
+I: Bus=0005 Vendor=054c Product=0ce6 Version=8100
+N: Name="DualSense Wireless Controller"
+H: Handlers=event9 js1
+
+I: Bus=0011 Vendor=0001 Product=0001 Version=ab41
+N: Name="AT Translated Set 2 keyboard"
+H: Handlers=sysrq kbd event0
+"""
+
+
+def test_list_joysticks_skips_keyboards(tmp_path):
+    f = tmp_path / "devices"
+    f.write_text(DEVICES)
+    pads = list_joysticks(f)
+    assert [(j.index, j.builtin) for j in pads] == [(0, True), (1, False)]
+    assert list_joysticks(tmp_path / "none") == []
+
+
+def _drm(tmp_path, statuses):
+    for name, status in statuses.items():
+        d = tmp_path / "drm" / name
+        d.mkdir(parents=True)
+        (d / "status").write_text(status + "\n")
+    return tmp_path / "drm"
+
+
+def test_docked_detection(tmp_path):
+    assert not is_docked(_drm(tmp_path / "a", {"card0-eDP-1": "connected",
+                                               "card0-DP-1": "disconnected"}))
+    assert is_docked(_drm(tmp_path / "b", {"card0-eDP-1": "connected",
+                                           "card0-DP-1": "connected"}))
+    assert not is_docked(tmp_path / "missing")
+
+
+def test_player_order(tmp_path):
+    f = tmp_path / "devices"
+    f.write_text(DEVICES)
+    pads = list_joysticks(f)
+    assert player_order(pads, docked=True) == [1, 0]
+    assert player_order(pads, docked=False) == [0, 1]
+    assert player_order(pads[:1], docked=True) == [0]
+
+
+# --- backups ---------------------------------------------------------------
+
+def _with_saves(tmp_path):
+    layout = Layout(tmp_path / "home")
+    (layout.saves / "retroarch").mkdir(parents=True)
+    (layout.saves / "retroarch" / "mario.srm").write_bytes(b"level 8")
+    return layout
+
+
+def test_backup_restore_roundtrip(tmp_path):
+    layout = _with_saves(tmp_path)
+    backup = create_backup(layout)
+    save = layout.saves / "retroarch" / "mario.srm"
+    save.write_bytes(b"corrupted")
+    (layout.saves / "new.srm").write_bytes(b"x")
+    safety = restore_backup(layout, backup)
+    assert save.read_bytes() == b"level 8"
+    assert not (layout.saves / "new.srm").exists()
+    restore_backup(layout, safety)  # a restore can be undone
+    assert save.read_bytes() == b"corrupted"
+
+
+def test_backup_keeps_newest_five_and_skips_empty(tmp_path):
+    assert create_backup(Layout(tmp_path / "empty")) is None
+    layout = _with_saves(tmp_path)
+    for _ in range(7):
+        create_backup(layout)
+    assert len(list_backups(layout)) == 5
+
+
+def test_restore_rejects_unsafe_archive(tmp_path):
+    layout = _with_saves(tmp_path)
+    evil = tmp_path / "evil.tar.gz"
+    payload = tmp_path / "p"
+    payload.write_text("x")
+    with tarfile.open(evil, "w:gz") as tar:
+        tar.add(payload, arcname="../escape.txt")
+    with pytest.raises(ValueError):
+        restore_backup(layout, evil)
+    assert (layout.saves / "retroarch" / "mario.srm").exists()
+
+
+def test_auto_backup_only_on_version_change(tmp_path):
+    layout = _with_saves(tmp_path)
+    assert backup_if_new_version(layout, "0.1.0") is None   # first run
+    assert backup_if_new_version(layout, "0.1.0") is None   # same version
+    assert "update-0-1-0-to-0-2-0" in backup_if_new_version(layout, "0.2.0").name
+
+
+# --- safe mode & firmware hand-off -----------------------------------------
+
+def test_safe_mode_uses_minimal_retroarch_config(tmp_path, monkeypatch):
+    layout = Layout(tmp_path / "home")
+    cores = tmp_path / "cores"
+    cores.mkdir()
+    (cores / "fceumm_libretro.so").write_bytes(b"")
+    monkeypatch.setenv("DECKPLAY_LIBRETRO_DIR", str(cores))
+    rom = tmp_path / "x.nes"
+    rom.write_bytes(b"")
+    launcher = Launcher.load(layout, which=lambda n: "/app/bin/" + n)
+    plan = launcher.plan(rom, safe=True)
+    assert plan.command[1] == "-c" and plan.command[2].endswith("retroarch-safe.cfg")
+    game = tmp_path / "EBOOT.BIN"
+    game.write_bytes(b"")
+    assert launcher.plan(game, "ps3", safe=True).notes
+
+
+def test_firmware_handed_to_rpcs3(tmp_path):
+    calls = []
+
+    class Proc:
+        returncode = 0
+
+    result = FirmwareDB.install_into_emulator(
+        tmp_path / "PS3UPDAT.PUP", which=lambda n: "/app/bin/rpcs3",
+        run=lambda cmd, check: calls.append(cmd) or Proc())
+    assert result == "ok" and calls[0][:2] == ["rpcs3", "--installfw"]
+    assert FirmwareDB.install_into_emulator(tmp_path / "x", which=lambda n: None).startswith("skipped")
+
+
+def test_cli_backup_and_hotkeys(tmp_path, capsys):
+    layout = _with_saves(tmp_path)
+    home = str(layout.root)
+    assert main(["--home", home, "backup"]) == 0
+    assert main(["--home", home, "backup", "--list"]) == 0
+    assert "deckplay-" in capsys.readouterr().out
+    assert main(["--home", home, "hotkeys"]) == 0
+    assert "Select + Start: Quit game" in capsys.readouterr().out
+
+
+def test_cli_configure_writes_retroarch_cfg(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    assert main(["--home", str(tmp_path / "h"), "--json", "configure"]) == 0
+    cfg = tmp_path / "cfg" / "retroarch" / "retroarch.cfg"
+    assert configs.read_cfg(cfg.read_text())["system_directory"] == str(tmp_path / "h" / "bios")
+
+
+def test_newest_backup_survives_pruning(tmp_path):
+    layout = _with_saves(tmp_path)
+    made = [create_backup(layout, keep=3) for _ in range(5)]
+    assert list_backups(layout) == made[-3:]
+
+
+def test_cli_restore_only_accepts_backup_names(tmp_path):
+    assert main(["--home", str(tmp_path), "restore", "../../etc/passwd"]) == 4

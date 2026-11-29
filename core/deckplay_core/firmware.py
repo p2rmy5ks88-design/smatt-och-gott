@@ -59,6 +59,16 @@ class FirmwareDB:
                 return FirmwareResult(path, "verified", entry["system"], entry["version"], entry)
         return FirmwareResult(path, "unknown_version", info.platform, info.version, None)
 
+    @staticmethod
+    def install_into_emulator(dest: Path, which=shutil.which, run=None) -> str:
+        """Hand verified PS3 firmware to RPCS3 so users never open RPCS3's own menus."""
+        import subprocess
+        run = run or subprocess.run
+        if which("rpcs3") is None:
+            return "skipped: rpcs3 not found"
+        proc = run(["rpcs3", "--installfw", str(dest)], check=False)
+        return "ok" if proc.returncode == 0 else f"failed: rpcs3 exited {proc.returncode}"
+
     def install(self, result: FirmwareResult, layout: Layout) -> Path:
         """Copy verified firmware into the shared folder, named the way emulators expect."""
         if not result.ok or result.entry is None:

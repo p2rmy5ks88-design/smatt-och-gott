@@ -85,24 +85,25 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
 
 ### Phase 1 — Packaging spike: prove the hard systems (week 2–4)
-- [ ] Flatpak manifest bundling RetroArch + 3 cores; launches a homebrew NES game in Game Mode
-- [ ] Add RPCS3 inside the Flatpak; boot a PS3 homebrew test
+- [~] Flatpak manifest bundling RetroArch + cores — RetroArch 1.22.2 + NES core (fceumm) build in CI. To do: more cores, launch test in Game Mode on a Deck
+- [~] Add RPCS3 inside the Flatpak — RPCS3 0.0.43-20372 builds in CI. To do: boot test on a Deck (guide: `docs/decisions/0001-ps3-rpcs3.md`)
 - [ ] **Xenia Canary via Wine/Proton** inside the sandbox: boot test, measure FPS. Go/no-go decision
 - [ ] Switch emulator: pick the fork, check its license and maintenance, boot a homebrew `.nro`. Go/no-go decision
 - [ ] Measure Flatpak size; decide on bundling everything vs. optional "component packs"
+- [~] Test guides written for PS3, Xbox 360 and Switch in `docs/decisions/` (results need a Deck)
 - [ ] **Done when:** a written go/no-go for each of PS3, 360 and Switch is in `docs/decisions/`
 
 ### Phase 2 — Core service (week 4–8)
 - [x] Shared folder layout: `~/DeckPlay/{roms,bios,saves,states,screenshots}`, SD card auto-detect
-- [ ] Config writer per emulator: paths, controller profile, hotkeys, resolution presets
+- [~] Config writer per emulator — RetroArch done (paths, hotkeys, player order, keeps user settings). To do: RPCS3, other emulators, resolution presets
 - [~] **BIOS/keys import wizard:** scan a folder/USB/SD → hash-match → copy to the right place → report what's missing
-- [ ] **Official firmware download:** PS3 + Vita firmware from Sony's servers → hash check → install (see "Firmware Sony publishes itself")
+- [~] **Official firmware download:** PS3 + Vita firmware from Sony's servers → hash check → install (see "Firmware Sony publishes itself"). Done: verify, install, hand-off to RPCS3. To do: the download step
 - [x] Hash list for PS3 4.92 and Vita 3.74 firmware in `core/deckplay_core/data/known_firmware.json`
-- [ ] **Player-1 fix:** when docked and an external pad is connected, make it P1 automatically
-- [ ] **Unified hotkeys:** map one scheme (save/load state, menu, fast-forward, exit) onto every emulator; document gaps
-- [ ] **Auto-backup** saves + states before every update; keep the last 5
-- [ ] **Rollback:** restore the previous component version + backup in one action
-- [ ] **Safe-mode launch:** run a game with default settings without deleting user settings
+- [x] **Player-1 fix:** when docked and an external pad is connected, make it P1 automatically (RetroArch; verify on a Deck)
+- [~] **Unified hotkeys:** (scheme + RetroArch done, `deckplay-core hotkeys` shows them; other emulators to do) map one scheme (save/load state, menu, fast-forward, exit) onto every emulator; document gaps
+- [x] **Auto-backup** saves + states on first run of a new version; keep the last 5
+- [~] **Rollback:** save restore done (and undoable). To do: previous app version via `flatpak update --commit`
+- [~] **Safe-mode launch:** done for RetroArch games (`launch --safe`); other emulators to do
 - [~] Unit tests for config writers and the hash matcher
 - [ ] **Done when:** a fresh install + user BIOS folder → every system boots a test file with zero manual steps
 

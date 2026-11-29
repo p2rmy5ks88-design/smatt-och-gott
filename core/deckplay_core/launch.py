@@ -24,6 +24,7 @@ class LaunchPlan:
     system: str
     command: list[str]
     problems: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -31,7 +32,7 @@ class LaunchPlan:
 
     def as_dict(self) -> dict:
         return {"system": self.system, "command": self.command, "ok": self.ok,
-                "problems": self.problems}
+                "problems": self.problems, "notes": self.notes}
 
 
 class Launcher:
@@ -60,7 +61,18 @@ class Launcher:
                    if rom.suffix.lower() in cfg["extensions"] and rom.suffix]
         return matches[0] if len(matches) == 1 else None
 
-    def plan(self, rom: str | Path, system: str | None = None) -> LaunchPlan:
+    def plan(self, rom: str | Path, system: str | None = None, safe: bool = False) -> LaunchPlan:
+        plan = self._plan(rom, system)
+        if safe and plan.command:
+            if plan.command[0] == "retroarch":
+                from .configs import write_safe_retroarch
+                plan.command[1:1] = ["-c", str(write_safe_retroarch(self.layout))]
+            else:
+                plan.notes.append(f"Safe mode isn't available for {plan.command[0]} yet; "
+                                  "starting with your normal settings.")
+        return plan
+
+    def _plan(self, rom: str | Path, system: str | None = None) -> LaunchPlan:
         rom = Path(rom)
         system = system or self.guess_system(rom)
         if system is None or system not in self.systems:

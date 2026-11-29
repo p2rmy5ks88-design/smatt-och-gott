@@ -1,0 +1,21 @@
+{
+  "_comment": "One hotkey scheme for every emulator: hold SELECT (View button) + another button. Button numbers are the standard Xbox-style pad order Steam Input exposes (A=0 B=1 X=2 Y=3 LB=4 RB=5 Select=6 Start=7). Verify on a Deck before 1.0.",
+  "modifier": {"button": "Select", "index": 6},
+  "actions": {
+    "save_state":   {"button": "R1",    "index": 5, "label": "Save state"},
+    "load_state":   {"button": "L1",    "index": 4, "label": "Load state"},
+    "menu":         {"button": "X",     "index": 2, "label": "Emulator menu"},
+    "fast_forward": {"button": "Y",     "index": 3, "label": "Fast forward on/off"},
+    "screenshot":   {"button": "B",     "index": 1, "label": "Screenshot"},
+    "exit":         {"button": "Start", "index": 7, "label": "Quit game"}
+  },
+  "retroarch": {
+    "modifier": "input_enable_hotkey_btn",
+    "save_state": "input_save_state_btn",
+    "load_state": "input_load_state_btn",
+    "menu": "input_menu_toggle_btn",
+    "fast_forward": "input_toggle_fast_forward_btn",
+    "screenshot": "input_screenshot_btn",
+    "exit": "input_exit_emulator_btn"
+  }
+}
