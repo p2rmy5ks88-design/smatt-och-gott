@@ -7,6 +7,11 @@ on:
     branches: [steamdeck-emulator]
   workflow_dispatch:
 
+# A newer push makes older runs pointless: cancel them.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   legal-check:
     name: No firmware, BIOS, keys or games
@@ -139,7 +144,9 @@ jobs:
         with:
           bundle: deckplay.flatpak
           manifest-path: flatpak/io.github.p2rmy5ks88_design.DeckPlay.yml
-          cache-key: flatpak-builder-${{ hashFiles('flatpak/**') }}
+          # The restored cache breaks the runtime update in this container
+          # ("Invalid cross-device link"), so every build starts clean.
+          cache: false
       - name: Install the built package
         run: |
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
