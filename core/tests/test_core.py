@@ -154,3 +154,26 @@ def test_cli_init_and_firmware_json(tmp_path, capsys):
 
 def test_cli_missing_file(tmp_path):
     assert main(["--home", str(tmp_path), "firmware", str(tmp_path / "nope.PUP")]) == 2
+
+
+def test_removable_storage_skips_unreadable(tmp_path, monkeypatch):
+    (tmp_path / "deck" / "SD").mkdir(parents=True)
+    (tmp_path / "other").mkdir()
+    real_iterdir = type(tmp_path).iterdir
+
+    def iterdir(self):
+        if self.name == "other":
+            raise PermissionError("nope")
+        return real_iterdir(self)
+    monkeypatch.setattr(type(tmp_path), "iterdir", iterdir)
+    assert find_removable_storage(tmp_path) == [tmp_path / "deck" / "SD"]
+
+
+def test_unexpected_errors_come_back_as_json(tmp_path, capsys, monkeypatch):
+    import deckplay_core.cli as cli
+    monkeypatch.setattr(cli, "find_removable_storage", lambda: 1 / 0)
+    assert main(["--home", str(tmp_path), "--json", "status"]) == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is False and out["error"].startswith("ZeroDivisionError")
+    assert "core-errors.log" in out["error"]
+    assert "Traceback" in (tmp_path / "logs" / "core-errors.log").read_text()

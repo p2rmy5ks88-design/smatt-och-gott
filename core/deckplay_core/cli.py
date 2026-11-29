@@ -528,11 +528,33 @@ def main(argv: list[str] | None = None) -> int:
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())
         return handlers[args.cmd](args, layout)
     except FileNotFoundError as e:
-        print(f"Not found: {e.filename}", file=sys.stderr)
-        return 2
+        return _fail(args, f"Not found: {e.filename}", 2)
     except ValueError as e:
-        print(str(e), file=sys.stderr)
-        return 4
+        return _fail(args, str(e), 4)
+    except Exception as e:  # never die silently: the launcher must be able to show why
+        log = _log_crash(layout)
+        return _fail(args, f"{type(e).__name__}: {e}" + (f" (details in {log})" if log else ""), 1)
+
+
+def _fail(args, message: str, code: int) -> int:
+    if getattr(args, "json", False):
+        print(json.dumps({"ok": False, "error": message, "exit_code": code}))
+    print(message, file=sys.stderr)
+    return code
+
+
+def _log_crash(layout: Layout) -> str | None:
+    import traceback
+    try:
+        logdir = layout.root / "logs"
+        logdir.mkdir(parents=True, exist_ok=True)
+        path = logdir / "core-errors.log"
+        with open(path, "a") as f:
+            f.write(time.strftime("\n=== %Y-%m-%d %H:%M:%S ===\n") + " ".join(sys.argv) + "\n")
+            f.write(traceback.format_exc())
+        return str(path)
+    except OSError:
+        return None
 
 
 if __name__ == "__main__":

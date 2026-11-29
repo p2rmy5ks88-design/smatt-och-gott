@@ -50,15 +50,23 @@ class Layout:
 def find_removable_storage(media_root: str | Path = "/run/media") -> list[Path]:
     """Writable mounted SD cards / USB drives. SteamOS mounts them under /run/media."""
     root = Path(media_root)
-    if not root.is_dir():
+    found: list[Path] = []
+    try:
+        if not root.is_dir():
+            return []
+        entries = sorted(root.iterdir())
+    except OSError:
         return []
-    found = []
-    # SteamOS: /run/media/<label> or /run/media/<user>/<label>
-    for entry in sorted(root.iterdir()):
-        candidates = [entry]
-        if entry.is_dir() and not os.path.ismount(entry):
-            candidates = sorted(p for p in entry.iterdir() if p.is_dir())
-        for c in candidates:
-            if c.is_dir() and os.access(c, os.W_OK):
-                found.append(c)
+    # SteamOS: /run/media/<label> or /run/media/<user>/<label>. Anything unreadable
+    # (other users' folders, half-mounted cards) is skipped, never an error.
+    for entry in entries:
+        try:
+            candidates = [entry]
+            if entry.is_dir() and not os.path.ismount(entry):
+                candidates = sorted(p for p in entry.iterdir() if p.is_dir())
+            for c in candidates:
+                if c.is_dir() and os.access(c, os.W_OK):
+                    found.append(c)
+        except OSError:
+            continue
     return found
