@@ -21,7 +21,8 @@ def _env(tmp_path):
         (lib / so).write_bytes(b"")
     import os
     for env, folder, binary in (("DECKPLAY_RPCS3_DIR", "rpcs3", "rpcs3"),
-                                ("DECKPLAY_PCSX2_QT_DIR", "pcsx2", "pcsx2-qt")):
+                                ("DECKPLAY_PCSX2_QT_DIR", "pcsx2", "pcsx2-qt"),
+                                ("DECKPLAY_XENIA_CANARY_DIR", "xenia", "xenia_canary")):
         b = tmp_path / folder / "usr" / "bin" / binary
         b.parent.mkdir(parents=True)
         b.write_bytes(b"")
@@ -32,7 +33,7 @@ def _env(tmp_path):
     os.environ["DECKPLAY_PPSSPP_ASSETS"] = str(ppsspp)
     bindir = tmp_path / "bin"
     bindir.mkdir()
-    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui", "rclone"):
+    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui", "xenia_canary", "rclone"):
         (bindir / exe).write_bytes(b"")
     auto = tmp_path / "autoconfig" / "udev"
     auto.mkdir(parents=True)

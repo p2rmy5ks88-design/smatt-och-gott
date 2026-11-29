@@ -33,6 +33,8 @@ const SYSTEMS := {
 	"ps3": ["PS3", "PlayStation 3", Color("2A1E3F"), Color("4A3870")],
 	"genesis": ["MD", "Mega Drive / Genesis", Color("2E1F1F"), Color("6A4242")],
 	"segacd": ["SCD", "Sega CD", Color("2B2424"), Color("605050")],
+	"xbox360": ["360", "Xbox 360", Color("1C2B1E"), Color("3D6B44")],
+	"switch": ["NSW", "Nintendo Switch", Color("3A1D20"), Color("7A3A41")],
 }
 
 

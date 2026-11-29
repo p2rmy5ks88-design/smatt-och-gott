@@ -58,7 +58,7 @@ def test_unpackaged_and_missing_things_are_reported(tmp_path, monkeypatch):
     assert any("Missing RetroArch core" in p for p in launcher.plan(rom).problems)
     x360 = tmp_path / "g.xex"
     x360.write_bytes(b"")
-    assert any("isn't included" in p for p in launcher.plan(x360).problems)
+    assert any("experimental" in n for n in launcher.plan(x360).notes)
     assert not launcher.plan(tmp_path / "missing.nes").ok
 
 
@@ -91,3 +91,11 @@ def test_netplay_options(tmp_path, monkeypatch):
     (layout.firmware / "ps3").mkdir(parents=True)
     (layout.firmware / "ps3" / "PS3UPDAT.PUP").write_bytes(b"x")
     assert any("RetroArch consoles" in p for p in launcher.plan(eboot, "ps3", netplay_host=True).problems)
+
+
+def test_xbox360_saves_go_to_deckplay(tmp_path, monkeypatch):
+    layout, _, launcher = _setup(tmp_path, monkeypatch, installed=("xenia_canary",))
+    game = layout.roms / "xbox360" / "default.xex"
+    game.write_bytes(b"")
+    plan = launcher.plan(game)
+    assert plan.ok and f"--content_root={layout.saves}/xbox360" in plan.command

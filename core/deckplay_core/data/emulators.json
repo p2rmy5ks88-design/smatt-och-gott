@@ -215,15 +215,20 @@
       "needs_firmware": "ps3"
     },
     "xbox360": {
-      "emulator": "xenia",
-      "packaged": false,
+      "emulator": "xenia_canary",
+      "packaged": true,
+      "experimental": true,
       "args": [
+        "--fullscreen=true",
+        "--content_root={saves}/xbox360",
         "{rom}"
       ],
       "extensions": [
-        ".xex"
+        ".xex",
+        ".iso",
+        ".zar"
       ],
-      "status": "go/no-go pending"
+      "_note": "Xenia on Linux is experimental: many games don't boot or run slowly."
     },
     "switch": {
       "emulator": "ryujinx",

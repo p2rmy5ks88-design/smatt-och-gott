@@ -101,8 +101,11 @@ class Launcher:
                                "Put it in the right roms/<system> folder."])
         cfg = self.systems[system]
         libretro = os.environ.get("DECKPLAY_LIBRETRO_DIR", DEFAULT_LIBRETRO)
-        args = [a.replace("{libretro}", libretro).replace("{rom}", str(rom)) for a in cfg["args"]]
+        args = [a.replace("{libretro}", libretro).replace("{saves}", str(self.layout.saves))
+                .replace("{rom}", str(rom)) for a in cfg["args"]]
         plan = LaunchPlan(system, [cfg["emulator"], *args])
+        if cfg.get("experimental"):
+            plan.notes.append(f"{system.upper()} support is experimental: many games won't start or run slowly yet.")
 
         external = cfg.get("external_flatpak")
         if external:   # an emulator the user installs from Flathub (not shipped by DeckPlay)

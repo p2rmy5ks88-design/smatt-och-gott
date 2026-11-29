@@ -68,7 +68,7 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
         return checks
 
     # Emulators and data that ship in the package
-    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui", "rclone"):
+    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui", "xenia_canary", "rclone"):
         path = which(exe)
         checks.append(Check(f"{exe} installed", path is not None, path or "not found"))
     core = Path(libretro_dir) / "fceumm_libretro.so"
@@ -115,7 +115,7 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
             appdir = Path(os.environ.get(f"DECKPLAY_{exe.upper().replace('-', '_')}_DIR", folder))
             bin_path, libdir = appdir / "usr" / "bin" / binary, appdir / "usr" / "lib"
         checks.append(library_check(f"{exe} libraries", bin_path, libdir, run))
-        if has_display():  # on the Deck: really start it
+        if has_display() and probe:  # on the Deck: really start it
             code, out = _run([exe, probe], run=run)
             # PCSX2 prints its help and exits with code 1: printing it proves it started.
             started = code == 0 or (exe == "pcsx2-qt" and "-fullscreen" in out)
@@ -130,6 +130,7 @@ STANDALONE = [
     ("rpcs3", "/app/rpcs3", "rpcs3", "--version"),
     ("pcsx2-qt", "/app/pcsx2", "pcsx2-qt", "-help"),
     ("dolphin-emu-nogui", None, "dolphin-emu-nogui", "--version"),
+    ("xenia_canary", "/app/xenia", "xenia_canary", None),   # libraries only: it has no quick-exit flag
 ]
 LOADER = "/lib64/ld-linux-x86-64.so.2"
 

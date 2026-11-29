@@ -18,6 +18,8 @@ separate programs or RetroArch cores loaded at runtime.
 | Dolphin 2609b | GameCube / Wii | GPL-2.0+ | github.com/dolphin-emu/dolphin |
 | Mupen64Plus-Next | Nintendo 64 | GPL-2.0 | github.com/libretro/mupen64plus-libretro-nx |
 | PCSX2 2.8.2 | PlayStation 2 | GPL-3.0 | github.com/PCSX2/pcsx2 |
+| Xenia Canary e6cd2e4 | Xbox 360 (experimental) | BSD-3-Clause | github.com/xenia-canary/xenia-canary |
+| Ryujinx (Ryubing) | Switch: **not bundled**, installed from Flathub on request | MIT | flathub.org (io.github.ryubing.Ryujinx) |
 | RPCS3 0.0.43 | PlayStation 3 | GPL-2.0 | github.com/RPCS3/rpcs3 |
 | Godot 4.7.2 (export template) | Launcher | MIT | github.com/godotengine/godot |
 | rclone 1.76.0 | Cloud saves | MIT | github.com/rclone/rclone |

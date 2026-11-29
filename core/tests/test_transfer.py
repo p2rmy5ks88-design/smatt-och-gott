@@ -55,7 +55,7 @@ def test_path_tricks_are_refused(server):
     assert not (layout.root / "escape.txt").exists() and not (layout.roms / "escape.txt").exists()
     assert put(base + "upload/..%2Fsaves/x.srm") == 400
     assert put(base + "upload/snes/.hidden") == 400
-    assert put(base + "upload/xbox360/game.xex") == 400       # not a packaged console
+    assert put(base + "upload/psvita/game.vpk") == 400        # not a packaged console
 
 
 def test_safe_name():

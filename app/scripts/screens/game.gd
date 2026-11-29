@@ -59,6 +59,10 @@ func show_game(g: Dictionary) -> void:
 	var title := Style.label(str(g.get("title", "")), 48, Style.TEXT, true)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(title)
+	if str(g.get("system", "")) == "xbox360":
+		var exp := Style.label("Experimental: Xbox 360 emulation on Linux is early. Many games won't start or run slowly yet.", 16, Style.WARN)
+		exp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(exp)
 	var count := int(g.get("play_count", 0))
 	col.add_child(Style.label("Played %d time%s" % [count, "" if count == 1 else "s"] if count > 0 else "Not played yet", 18, Style.MUTED))
 
