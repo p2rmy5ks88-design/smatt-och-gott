@@ -30,10 +30,20 @@ func setup(g: Dictionary, size_px: Vector2 = Vector2(174, 174)) -> void:
 	cover.custom_minimum_size = size_px
 	cover.add_theme_stylebox_override("panel", Style.box(info[2], 14, 14))
 	col.add_child(cover)
+	var inner := VBoxContainer.new()
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.add_child(inner)
+	var star := Style.label("★" if g.get("favorite", false) else "", 22, Style.WARN, true)
+	star.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(star)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(spacer)
 	var sys := Style.label(info[0], 32, info[3], true)
-	sys.size_flags_vertical = Control.SIZE_SHRINK_END
 	sys.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cover.add_child(sys)
+	inner.add_child(sys)
 
 	var title := Style.label(str(g.get("title", "")), 16)
 	title.clip_text = true

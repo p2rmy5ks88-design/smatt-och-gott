@@ -9,9 +9,10 @@ const LibraryScreen = preload("res://scripts/screens/library.gd")
 const GameScreen = preload("res://scripts/screens/game.gd")
 const SetupScreen = preload("res://scripts/screens/setup.gd")
 const SyncScreen = preload("res://scripts/screens/sync.gd")
+const SettingsScreen = preload("res://scripts/screens/settings.gd")
 
-const TABS := ["home", "library", "sync", "setup"]
-const TAB_LABELS := {"home": "Home", "library": "Library", "sync": "Add & sync", "setup": "BIOS & firmware"}
+const TABS := ["home", "library", "sync", "setup", "settings"]
+const TAB_LABELS := {"home": "Home", "library": "Library", "sync": "Add & sync", "setup": "BIOS & firmware", "settings": "Settings"}
 
 var accent := Style.DEFAULT_ACCENT
 var core: Node
@@ -62,6 +63,8 @@ func _ready() -> void:
 	_add_screen("game", GameScreen.new())
 	_add_screen("setup", SetupScreen.new())
 	_add_screen("sync", SyncScreen.new())
+	_add_screen("settings", SettingsScreen.new())
+	screens["settings"].message.connect(func(t: String, x: String) -> void: _show_message(t, x))
 	screens["sync"].message.connect(func(t: String, x: String) -> void: _show_message(t, x))
 	screens["home"].open_game.connect(open_game)
 	screens["home"].play_game.connect(func(g: Dictionary) -> void:
@@ -147,7 +150,8 @@ func _on_game_finished(result: Dictionary) -> void:
 
 func _register_inputs() -> void:
 	# L1 / R1 switch tabs (Q / E on a keyboard).
-	for action in [["tab_prev", JOY_BUTTON_LEFT_SHOULDER, KEY_Q], ["tab_next", JOY_BUTTON_RIGHT_SHOULDER, KEY_E]]:
+	for action in [["tab_prev", JOY_BUTTON_LEFT_SHOULDER, KEY_Q], ["tab_next", JOY_BUTTON_RIGHT_SHOULDER, KEY_E],
+			["favorite", JOY_BUTTON_Y, KEY_F]]:
 		if InputMap.has_action(action[0]):
 			continue
 		InputMap.add_action(action[0])
@@ -266,6 +270,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if idx == -1:
 			idx = TABS.find(previous)
 		show_screen(TABS[(idx + step + TABS.size()) % TABS.size()])
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("favorite") and current == "library":
+		screens["library"].toggle_favorite_focused()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		go_back()

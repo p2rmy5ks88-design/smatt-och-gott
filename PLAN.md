@@ -110,12 +110,13 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** a fresh install + user BIOS folder → every system boots a test file with zero manual steps
 
 ### Phase 3 — Launcher UI (week 6–12, overlaps Phase 2)
-- [x] Design mockups: home, library, game page, first-run BIOS step, Decky panel (design canvas). Settings screen still to draw
+- [x] Design mockups: home, library, game page, first-run BIOS step, Decky panel (design canvas)
 - [ ] Design system: colors, type, focus states (must be readable at 7" and on a TV)
 - [~] First-run wizard: BIOS & firmware step built in Godot (scan + Sony download). Storage, Steam sync, cloud sync steps to do
-- [~] Library: grid, console filter, recently played built (`deckplay-core library`). Favorites, search to do
+- [x] Library: grid, console filter, recently played, favorites (Y), search
 - [ ] Artwork scraper (ScreenScraper / SteamGridDB, with user's own API key)
-- [~] Game page: play, safe mode, plain-language problems, hotkeys built. Per-game settings, save-state browser to do
+- [~] Game page: play, safe mode, favorite, plain-language problems, hotkeys. Per-game settings, save-state browser to do
+- [x] Settings screen: Decky in-game buttons, hotkeys, backups + restore, remove from Steam, earlier versions, about/licenses
 - [~] Full controller navigation: D-pad focus, A/B, L1/R1 tabs; 19 headless UI checks in CI. Test on a Deck
 - [ ] **Done when:** a new user can go from install to playing without leaving Game Mode
 

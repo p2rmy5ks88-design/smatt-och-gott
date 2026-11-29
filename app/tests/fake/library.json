@@ -10,4 +10,4 @@
  {"system": "nes", "title": "Example Platformer", "path": "/home/deck/DeckPlay/roms/nes/Example Platformer.nes", "last_played": 1795930000, "play_count": 3},
  {"system": "gba", "title": "Pocket Quest", "path": "/home/deck/DeckPlay/roms/gba/Pocket Quest.gba", "last_played": 1795920000, "play_count": 1}
 ],
-"systems": {"gba": 1, "nes": 2, "ps3": 1, "psx": 1}}
+"systems": {"gba": 1, "nes": 2, "ps3": 1, "psx": 1}, "favorites": 0}

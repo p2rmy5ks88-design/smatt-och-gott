@@ -57,7 +57,7 @@ func run() -> void:
 	check(lib.tiles[0].has_focus(), "first game tile has focus")
 	lib.set_filter("nes")
 	check(lib.tiles.size() == 2, "NES filter shows 2 games (got %d)" % lib.tiles.size())
-	check(lib.system_buttons.size() == 5, "sidebar lists All + 4 consoles")
+	check(lib.system_buttons.size() == 6, "sidebar lists All, Favorites + 4 consoles")
 	lib.set_filter("")
 	main.core.fake_overrides["steam-sync"] = {"ok": false, "error": "Steam is running. Switch to Desktop Mode, exit Steam"}
 	lib.sync_steam()
@@ -153,6 +153,38 @@ func run() -> void:
 	setup.run_selftest()
 	await frames(4)
 	check(setup.rows.get_child_count() == 2 and setup.summary.text == "Everything works.", "Check my install shows each result")
+
+	print("Settings")
+	main._unhandled_input(action("tab_next"))
+	await frames(3)
+	check(main.current == "settings", "R1 reaches Settings")
+	var settings = main.screens["settings"]
+	check(settings.network_toggle.has_focus() and not settings.network_toggle.button_pressed, "Decky in-game buttons start off and have focus")
+	settings.network_toggle.button_pressed = true
+	check(last_call(main) == ["settings", "retroarch_network_commands", "on"], "turning it on saves the setting")
+	check(settings.backups_box.get_child_count() == 2, "backups listed with Restore buttons")
+	await settings.show_versions()
+	check(main.overlay.visible and main.overlay_text.text.contains("single file"), "rollback explains when it isn't available")
+	main.overlay_button.pressed.emit()
+	main._unhandled_input(action("tab_next"))
+	await frames(2)
+	check(main.current == "home", "R1 wraps around to Home")
+
+	print("Favorites and search")
+	main.show_screen("library")
+	await frames(3)
+	var lib2 = main.screens["library"]
+	lib2.search.text = "pocket"
+	lib2.search.text_changed.emit("pocket")
+	check(lib2.tiles.size() == 1, "search finds Pocket Quest (got %d)" % lib2.tiles.size())
+	lib2.search.text = ""
+	lib2.search.text_changed.emit("")
+	check(lib2.system_buttons.has("*"), "Favorites filter exists")
+	await frames(2)
+	lib2.tiles[0].grab_focus()
+	main._unhandled_input(action("favorite"))
+	await frames(2)
+	check(main.core.calls.any(func(c): return c[0] == "favorite" and c[2] == "on"), "Y marks the focused game as favorite")
 
 	print("Empty library")
 	main.core.library = {"games": [], "recent": [], "systems": {}}

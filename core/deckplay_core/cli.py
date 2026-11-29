@@ -36,7 +36,7 @@ from . import settings as user_settings
 from . import cloud
 from . import steam
 from . import transfer
-from .library import library_dict, list_games, record_play
+from .library import library_dict, list_games, record_play, set_favorite
 from .paths import Layout, find_removable_storage
 
 
@@ -309,6 +309,13 @@ def cmd_cloud(args, layout: Layout) -> int:
     return 0 if r.get("ok") else 1
 
 
+def cmd_favorite(args, layout: Layout) -> int:
+    on = user_settings.parse_on_off(args.state)
+    set_favorite(layout, args.rom, on)
+    _out(args, {"ok": True, "favorite": bool(on)}, "Favorite" if on else "Not a favorite")
+    return 0
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -354,6 +361,9 @@ def main(argv: list[str] | None = None) -> int:
     cl.add_argument("action", choices=["status", "connect", "sync", "disconnect"])
     cl.add_argument("provider", nargs="?")
     cl.add_argument("--folder")
+    fv = sub.add_parser("favorite", help="mark a game as favorite: favorite ROM on|off")
+    fv.add_argument("rom")
+    fv.add_argument("state")
     sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
@@ -393,7 +403,8 @@ def main(argv: list[str] | None = None) -> int:
                 "status": cmd_status, "setup-done": cmd_setup_done,
                 "selftest": cmd_selftest, "steam-sync": cmd_steam_sync,
                 "settings": cmd_settings, "import": cmd_import,
-                "transfer": cmd_transfer, "cloud": cmd_cloud}
+                "transfer": cmd_transfer, "cloud": cmd_cloud,
+                "favorite": cmd_favorite}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())

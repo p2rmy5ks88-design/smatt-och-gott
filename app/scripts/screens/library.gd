@@ -9,8 +9,10 @@ signal message(title: String, text: String)
 
 var core: Node
 var accent: Color
-var hints: Array = [["A", "Open"], ["B", "Back"], ["L1/R1", "Switch tab"]]
-var filter := ""  # "" = all systems
+var hints: Array = [["A", "Open"], ["Y", "Favorite"], ["B", "Back"], ["L1/R1", "Switch tab"]]
+var filter := ""  # "" = all systems, "*" = favorites
+var query := ""
+var search: LineEdit
 var sidebar: VBoxContainer
 var grid: GridContainer
 var heading: Label
@@ -38,6 +40,16 @@ func setup(core_node: Node, accent_color: Color) -> void:
 	heading = Style.label("All games", 26, Style.TEXT, true)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
+	search = LineEdit.new()
+	search.placeholder_text = "Search  (Steam + X for keyboard)"
+	search.custom_minimum_size.x = 300
+	search.clear_button_enabled = true
+	search.add_theme_stylebox_override("normal", Style.box(Style.RAISED, 12, 12))
+	search.add_theme_stylebox_override("focus", Style.focus_ring(accent, 14))
+	search.text_changed.connect(func(t: String) -> void:
+		query = t.strip_edges().to_lower()
+		_fill_grid())
+	top.add_child(search)
 	steam_button = Button.new()
 	steam_button.text = "Add to Steam library"
 	steam_button.pressed.connect(sync_steam)
@@ -68,6 +80,7 @@ func refresh() -> void:
 	for k in counts:
 		total += int(counts[k])
 	_system_button("", "All games", total)
+	_system_button("*", "★ Favorites", int(core.library.get("favorites", 0)))
 	var keys: Array = counts.keys()
 	keys.sort()
 	for s in keys:
@@ -103,7 +116,11 @@ func _fill_grid() -> void:
 	tiles.clear()
 	var shown := 0
 	for g in core.library.get("games", []):
-		if filter != "" and g.get("system", "") != filter:
+		if filter == "*" and not g.get("favorite", false):
+			continue
+		if filter != "" and filter != "*" and g.get("system", "") != filter:
+			continue
+		if query != "" and not str(g.get("title", "")).to_lower().contains(query):
 			continue
 		var t := Tile.new()
 		t.setup(g, Vector2(174, 174))
@@ -111,8 +128,22 @@ func _fill_grid() -> void:
 		grid.add_child(t)
 		tiles.append(t)
 		shown += 1
-	var group := "All games" if filter == "" else str(Style.system_info(filter)[1])
+	var group := "All games" if filter == "" else ("Favorites" if filter == "*" else str(Style.system_info(filter)[1]))
 	heading.text = "%s   ·   %d game%s" % [group, shown, "" if shown == 1 else "s"]
+
+
+## Y on a focused tile: favorite on/off, keeping focus on the same game.
+func toggle_favorite_focused() -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	var idx := tiles.find(focused)
+	if idx == -1:
+		return false
+	var g: Dictionary = tiles[idx].game
+	core.set_favorite(str(g.get("path", "")), not g.get("favorite", false))
+	await get_tree().process_frame
+	if idx < tiles.size():
+		tiles[min(idx, tiles.size() - 1)].grab_focus()
+	return true
 
 
 func focus_first() -> void:

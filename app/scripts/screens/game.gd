@@ -56,6 +56,13 @@ func show_game(g: Dictionary) -> void:
 	safe.tooltip_text = "Start with default settings, without changing yours"
 	safe.pressed.connect(func() -> void: start(true))
 	buttons.add_child(safe)
+	var fav := Button.new()
+	fav.text = "★ Favorite" if g.get("favorite", false) else "☆ Favorite"
+	fav.pressed.connect(func() -> void:
+		game["favorite"] = not game.get("favorite", false)
+		core.set_favorite(str(game.get("path", "")), game["favorite"])
+		fav.text = "★ Favorite" if game["favorite"] else "☆ Favorite")
+	buttons.add_child(fav)
 	var back_button := Button.new()
 	back_button.text = "Back"
 	back_button.pressed.connect(func() -> void: back.emit())

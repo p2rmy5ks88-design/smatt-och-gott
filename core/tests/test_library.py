@@ -60,3 +60,14 @@ def test_cli_status_and_setup_done(tmp_path, capsys):
     capsys.readouterr()
     main(["--home", home, "--json", "status"])
     assert json.loads(capsys.readouterr().out)["setup_done"]
+
+
+def test_favorites(tmp_path, capsys):
+    layout, eboot = _games(tmp_path)
+    assert main(["--home", str(layout.root), "favorite", str(eboot), "on"]) == 0
+    data = library_dict(layout)
+    assert data["favorites"] == 1
+    assert [g["title"] for g in data["games"] if g["favorite"]] == ["MY GAME"]
+    main(["--home", str(layout.root), "favorite", str(eboot), "off"])
+    assert library_dict(layout)["favorites"] == 0
+    assert main(["--home", str(layout.root), "favorite", str(eboot), "maybe"]) == 4

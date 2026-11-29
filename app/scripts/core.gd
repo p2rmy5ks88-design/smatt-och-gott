@@ -219,6 +219,11 @@ func _notification(what: int) -> void:
 		OS.kill(transfer_pid)
 
 
+func set_favorite(path: String, on: bool) -> void:
+	run_json(["favorite", path, "on" if on else "off"])
+	refresh_library()
+
+
 func selftest() -> Dictionary:
 	return await run_json_async(["selftest"])
 

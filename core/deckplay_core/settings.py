@@ -33,6 +33,15 @@ def load(layout: Layout) -> dict:
     return values
 
 
+def parse_on_off(text: str) -> bool:
+    low = text.strip().lower()
+    if low in ("on", "true", "yes", "1"):
+        return True
+    if low in ("off", "false", "no", "0"):
+        return False
+    raise ValueError("Use on or off")
+
+
 def parse_value(key: str, text: str) -> object:
     if key not in DEFAULTS:
         raise ValueError(f"Unknown setting '{key}'. Settings: {', '.join(DEFAULTS)}")

@@ -26,6 +26,7 @@ class Game:
     path: str
     last_played: float | None = None
     play_count: int = 0
+    favorite: bool = False
 
 
 def clean_title(name: str) -> str:
@@ -53,6 +54,13 @@ def load_history(layout: Layout) -> dict:
         return {}
 
 
+def _save_history(layout: Layout, history: dict) -> None:
+    layout.root.mkdir(parents=True, exist_ok=True)
+    tmp = layout.root / (HISTORY_FILE + ".tmp")
+    tmp.write_text(json.dumps(history, indent=1))
+    tmp.replace(layout.root / HISTORY_FILE)
+
+
 def record_play(layout: Layout, game_path: str | Path, when: float | None = None) -> None:
     history = load_history(layout)
     key = str(Path(game_path))
@@ -60,10 +68,17 @@ def record_play(layout: Layout, game_path: str | Path, when: float | None = None
     entry["count"] = int(entry.get("count", 0)) + 1
     entry["last_played"] = when if when is not None else time.time()
     history[key] = entry
-    layout.root.mkdir(parents=True, exist_ok=True)
-    tmp = layout.root / (HISTORY_FILE + ".tmp")
-    tmp.write_text(json.dumps(history, indent=1))
-    tmp.replace(layout.root / HISTORY_FILE)
+    _save_history(layout, history)
+
+
+def set_favorite(layout: Layout, game_path: str | Path, on: bool) -> bool:
+    history = load_history(layout)
+    key = str(Path(game_path))
+    entry = history.get(key, {"count": 0})
+    entry["favorite"] = bool(on)
+    history[key] = entry
+    _save_history(layout, history)
+    return bool(on)
 
 
 def list_games(layout: Layout, launcher: Launcher | None = None) -> list[Game]:
@@ -83,7 +98,8 @@ def list_games(layout: Layout, launcher: Launcher | None = None) -> list[Game]:
         for name, path in entries:
             h = history.get(str(path), {})
             games.append(Game(system, clean_title(name), str(path),
-                              h.get("last_played"), int(h.get("count", 0))))
+                              h.get("last_played"), int(h.get("count", 0)),
+                              bool(h.get("favorite", False))))
     return games
 
 
@@ -97,4 +113,5 @@ def library_dict(layout: Layout, recent: int = 6) -> dict:
         "games": [asdict(g) for g in sorted(games, key=lambda g: (g.title.lower(), g.system))],
         "recent": [asdict(g) for g in played[:recent]],
         "systems": counts,
+        "favorites": sum(1 for g in games if g.favorite),
     }
