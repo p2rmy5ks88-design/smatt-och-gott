@@ -30,14 +30,25 @@ Steam (Desktop Mode) → **Games → Add a Non-Steam Game** → tick **DeckPlay*
 | Test | What "good" looks like |
 |---|---|
 | Move around DeckPlay with D-pad, A, B, L1/R1 | Selection outline always visible, nothing needs the touchscreen |
-| Start an NES game | Fullscreen, Deck controls work, sound |
+| Start a game on each console you own | Fullscreen, Deck controls work, sound |
 | Hotkeys in game | Select+R1 save, Select+L1 load, Select+Start quits back to DeckPlay |
 | Dock with an external controller | External controller is player 1 |
 | PS3: firmware download + a game you dumped | Firmware installs, game boots (see `docs/decisions/0001-ps3-rpcs3.md`) |
 
+## Extras
+- **Decky panel:** see `decky/README.md` (install from ZIP, artifact `deckplay-decky`).
+- **Steam library:** Library → Add to Steam (Steam must be closed: Desktop Mode → Steam → Exit).
+- **Cover art:** Settings → Cover art, with your free SteamGridDB API key.
+- **Cloud saves, Wi-Fi transfer, USB import:** the Add & sync tab.
+- **RetroAchievements:** Settings → sign in once.
+
+## Consoles in this build
+NES, SNES, Game Boy / Color, Game Boy Advance, Mega Drive / Master System / Game Gear,
+Sega CD, Nintendo 64, PlayStation, PlayStation 2, PlayStation 3.
+Not yet: GameCube / Wii, PSP, DS, Vita, Xbox 360, Switch.
+
 ## Known limits of this test build
-- Only **NES** (RetroArch) and **PS3** (RPCS3) are included so far.
-- No cover art, favourites, search or Settings screen yet.
-- Sony download addresses are still unconfirmed on a real Deck.
+- Not tested on a real Steam Deck yet: hotkey buttons, player 1 when docked, PCSX2 and
+  RPCS3 setting names, and Sony's download addresses need confirming there.
 - To remove: `flatpak uninstall --user io.github.p2rmy5ks88_design.DeckPlay`
   (your `~/DeckPlay` folder with games and saves is kept).
