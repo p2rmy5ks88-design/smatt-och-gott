@@ -90,7 +90,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [x] Flatpak manifest bundling RetroArch + cores: NES, SNES, GB/GBC, GBA, DS, Mega Drive/Sega CD, N64, PS1, PSP + Dolphin (GameCube/Wii) + PCSX2 (PS2) + RPCS3 (PS3); checked inside the installed package by CI
 - [~] Add RPCS3 inside the Flatpak — RPCS3 0.0.43-20372 builds in CI. To do: boot test on a Deck (guide: `docs/decisions/0001-ps3-rpcs3.md`)
 - [ ] **Xenia Canary via Wine/Proton** inside the sandbox: boot test, measure FPS. Go/no-go decision
-- [ ] Switch emulator: pick the fork, check its license and maintenance, boot a homebrew `.nro`. Go/no-go decision
+- [x] Switch: Ryujinx (Ryubing, MIT) from Flathub, installed on request and launched by DeckPlay; not bundled (`docs/decisions/0003-switch.md`)
 - [ ] Measure Flatpak size; decide on bundling everything vs. optional "component packs"
 - [~] Test guides written for PS3, Xbox 360 and Switch in `docs/decisions/` (results need a Deck)
 - [ ] **Done when:** a written go/no-go for each of PS3, 360 and Switch is in `docs/decisions/`

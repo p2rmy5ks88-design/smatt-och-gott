@@ -226,9 +226,11 @@
       "status": "go/no-go pending"
     },
     "switch": {
-      "emulator": "switch-emu",
-      "packaged": false,
+      "emulator": "ryujinx",
+      "external_flatpak": "io.github.ryubing.Ryujinx",
+      "packaged": true,
       "args": [
+        "--fullscreen",
         "{rom}"
       ],
       "extensions": [
@@ -236,8 +238,8 @@
         ".xci",
         ".nro"
       ],
-      "status": "go/no-go pending",
-      "needs_keys": true
+      "needs_keys": true,
+      "_note": "Not shipped by DeckPlay: the user installs Ryujinx from Flathub (button in DeckPlay)."
     }
   }
 }

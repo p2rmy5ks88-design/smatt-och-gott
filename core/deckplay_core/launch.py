@@ -38,10 +38,11 @@ class LaunchPlan:
 
 
 class Launcher:
-    def __init__(self, systems: dict, layout: Layout, which=shutil.which):
+    def __init__(self, systems: dict, layout: Layout, which=shutil.which, host_installed=None):
         self.systems = systems
         self.layout = layout
         self.which = which
+        self.host_installed = host_installed
 
     @classmethod
     def load(cls, layout: Layout, path: str | Path | None = None, **kw) -> "Launcher":
@@ -102,6 +103,21 @@ class Launcher:
         libretro = os.environ.get("DECKPLAY_LIBRETRO_DIR", DEFAULT_LIBRETRO)
         args = [a.replace("{libretro}", libretro).replace("{rom}", str(rom)) for a in cfg["args"]]
         plan = LaunchPlan(system, [cfg["emulator"], *args])
+
+        external = cfg.get("external_flatpak")
+        if external:   # an emulator the user installs from Flathub (not shipped by DeckPlay)
+            from . import host
+            plan.command = host.run_command(external, self.layout, args)
+            installed = (self.host_installed or host.app_installed)(external)
+            if not rom.exists():
+                plan.problems.append(f"Game file not found: {rom}")
+            if not installed:
+                plan.problems.append(f"Install {cfg['emulator'].capitalize()} first: BIOS & firmware → "
+                                     f"{system.capitalize()} → Install (from Flathub).")
+            if cfg.get("needs_keys") and not host.switch_keys(self.layout):
+                plan.problems.append("Your Switch keys are missing. Copy prod.keys (and title.keys) "
+                                     "from your own console into ~/DeckPlay/bios/switch/.")
+            return plan
 
         if not rom.exists():
             plan.problems.append(f"Game file not found: {rom}")

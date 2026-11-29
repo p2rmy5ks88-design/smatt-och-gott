@@ -12,6 +12,7 @@ var hints: Array = [["A", "Select"], ["B", "Back"]]
 var rows: VBoxContainer
 var summary: Label
 var first_button: Button
+var switch_button: Button
 
 const FIRMWARE := [["ps3", "PlayStation 3", ["ps3"]], ["psvita", "PlayStation Vita", ["psvita", "psvita-font"]]]
 
@@ -103,6 +104,7 @@ func scan() -> void:
 		var ok := bool(fw.get(entry[0], false))
 		_row(entry[1], "Firmware installed" if ok else "Firmware not installed yet", ok,
 			"" if ok else "Download from Sony", entry[2])
+	_switch_row()
 	var ps2_ok := bool(st.get("ps2_bios", false))
 	_row("PlayStation 2", "BIOS found" if ps2_ok else "Copy your PS2 BIOS (.bin) into ~/DeckPlay/bios/ps2", ps2_ok, "", [])
 	for s in found:
@@ -113,6 +115,50 @@ func scan() -> void:
 	for s in missing:
 		_row(Style.system_info(s)[1], "Missing: needed to play these games", false, "", [])
 	busy = false
+
+
+func _switch_row() -> void:
+	var sw: Dictionary = core.run_json(["switch", "status"])
+	var installed := bool(sw.get("installed", false))
+	var keys: Array = sw.get("keys", [])
+	var detail := ""
+	if not installed:
+		detail = "Uses Ryujinx from Flathub (DeckPlay doesn't include it). Install it, then put your own prod.keys in ~/DeckPlay/bios/switch."
+	elif keys.is_empty():
+		detail = "Ryujinx installed. Copy prod.keys (and title.keys) from your own Switch into ~/DeckPlay/bios/switch."
+	else:
+		detail = "Ryujinx installed, keys found. Open Ryujinx once to install your Switch firmware (Tools → Install firmware)."
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Style.box(Style.SURFACE, 14, 14))
+	rows.add_child(panel)
+	var h := HBoxContainer.new()
+	panel.add_child(h)
+	var ok := installed and not keys.is_empty()
+	h.add_child(Style.label("✓" if ok else "!", 22, Style.OK if ok else Style.WARN, true))
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_theme_constant_override("separation", 2)
+	h.add_child(text)
+	text.add_child(Style.label("Nintendo Switch", 18, Style.TEXT, true))
+	var d := Style.label(detail, 15, Style.MUTED)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_child(d)
+	var b := Style.primary_button("Open Ryujinx" if installed else "Install (Flathub)", accent)
+	b.add_theme_font_size_override("font_size", 16)
+	b.pressed.connect(func() -> void:
+		if installed:
+			core.run_json(["switch", "open"])
+			return
+		b.disabled = true
+		d.text = "Installing Ryujinx from Flathub… this can take a few minutes."
+		var r: Dictionary = await core.run_json_async(["switch", "install", "--yes"])
+		b.disabled = false
+		if r.get("ok", false):
+			scan()
+		else:
+			d.text = "Install failed: " + str(r.get("error", "unknown error")))
+	h.add_child(b)
+	switch_button = b
 
 
 func _row(title: String, detail: String, ok: bool, action: String, targets: Array) -> void:

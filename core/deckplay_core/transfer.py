@@ -41,6 +41,7 @@ def targets(layout: Layout) -> dict[str, Path]:
     t = {s: layout.roms / s for s, cfg in launcher.systems.items() if cfg.get("packaged")}
     t["bios"] = layout.bios
     t["bios-ps2"] = layout.bios / "ps2"
+    t["bios-switch"] = layout.bios / "switch"
     t["firmware"] = layout.root / "firmware-inbox"
     return t
 
@@ -76,7 +77,8 @@ document.getElementById('go').onclick=async()=>{
 };
 </script></body></html>"""
 
-LABELS = {"bios": "BIOS files", "bios-ps2": "PS2 BIOS", "firmware": "Firmware (.PUP)"}
+LABELS = {"bios": "BIOS files", "bios-ps2": "PS2 BIOS", "bios-switch": "Switch keys (prod.keys / title.keys)",
+          "firmware": "Firmware (.PUP)"}
 
 
 def make_handler(layout: Layout, token: str, dests: dict[str, Path]):

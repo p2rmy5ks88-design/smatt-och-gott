@@ -56,9 +56,9 @@ def test_unpackaged_and_missing_things_are_reported(tmp_path, monkeypatch):
     _, _, launcher = _setup(tmp_path / "b", monkeypatch)
     (tmp_path / "b" / "cores" / "fceumm_libretro.so").unlink()
     assert any("Missing RetroArch core" in p for p in launcher.plan(rom).problems)
-    switch = tmp_path / "g.nsp"
-    switch.write_bytes(b"")
-    assert any("isn't included" in p for p in launcher.plan(switch).problems)
+    x360 = tmp_path / "g.xex"
+    x360.write_bytes(b"")
+    assert any("isn't included" in p for p in launcher.plan(x360).problems)
     assert not launcher.plan(tmp_path / "missing.nes").ok
 
 

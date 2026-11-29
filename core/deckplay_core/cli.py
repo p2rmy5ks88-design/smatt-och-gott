@@ -37,6 +37,7 @@ from . import settings as user_settings
 from . import achievements
 from . import artwork
 from . import cloud
+from . import host
 from . import pergame
 from . import steam
 from . import transfer
@@ -408,6 +409,27 @@ def cmd_presets(args, layout: Layout) -> int:
     return 0 if r["ok"] else 1
 
 
+def cmd_switch(args, layout: Layout) -> int:
+    if args.action == "install":
+        if not args.yes:
+            raise ValueError("Installing Ryujinx from Flathub needs the user's OK: pass --yes.")
+        r = host.install_app(host.RYUJINX)
+        if r["ok"]:
+            host.install_switch_keys(layout)
+        _out(args, r, "Ryujinx installed." if r["ok"] else r["error"])
+        return 0 if r["ok"] else 1
+    if args.action == "open":
+        import subprocess
+        host.install_switch_keys(layout)
+        subprocess.Popen(host.run_command(host.RYUJINX, layout, []))
+        _out(args, {"ok": True}, "Ryujinx opened")
+        return 0
+    data = {"ok": True, "installed": host.app_installed(host.RYUJINX),
+            "keys": [k.name for k in host.switch_keys(layout)], "app": host.RYUJINX}
+    _out(args, data, f"Ryujinx installed: {data['installed']}\nKeys: {', '.join(data['keys']) or 'none'}")
+    return 0
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -434,6 +456,8 @@ def cmd_launch(args, layout: Layout) -> int:
         if core_so in pergame.CORE_NAMES:
             values = pergame.effective(layout, plan.system, clean_title(Path(args.rom).stem), str(Path(args.rom)))
             pergame.write_game_override(pergame.CORE_NAMES[core_so], Path(args.rom), values)
+    if plan.system == "switch":
+        host.install_switch_keys(layout)   # the user's own keys, refreshed every launch
     record_play(layout, args.rom)
     return Launcher.run(plan)
 
@@ -477,6 +501,9 @@ def main(argv: list[str] | None = None) -> int:
     stt = sub.add_parser("states", help="list a game's save states")
     stt.add_argument("rom")
     sub.add_parser("presets", help="download the latest community presets")
+    sw = sub.add_parser("switch", help="Switch via Ryujinx from Flathub: status | install --yes | open")
+    sw.add_argument("action", choices=["status", "install", "open"])
+    sw.add_argument("--yes", action="store_true")
     sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
@@ -522,7 +549,8 @@ def main(argv: list[str] | None = None) -> int:
                 "transfer": cmd_transfer, "cloud": cmd_cloud,
                 "favorite": cmd_favorite, "achievements": cmd_achievements,
                 "artwork": cmd_artwork, "game-settings": cmd_game_settings,
-                "presets": cmd_presets, "states": cmd_states}
+                "presets": cmd_presets, "states": cmd_states,
+                "switch": cmd_switch}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())
