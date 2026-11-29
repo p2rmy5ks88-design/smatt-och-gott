@@ -43,9 +43,10 @@ Steam (Desktop Mode) → **Games → Add a Non-Steam Game** → tick **DeckPlay*
 - **RetroAchievements:** Settings → sign in once.
 
 ## Consoles in this build
-NES, SNES, Game Boy / Color, Game Boy Advance, Mega Drive / Master System / Game Gear,
-Sega CD, Nintendo 64, PlayStation, PlayStation 2, PlayStation 3.
-Not yet: GameCube / Wii, PSP, DS, Vita, Xbox 360, Switch.
+NES, SNES, Game Boy / Color, Game Boy Advance, Nintendo DS, Mega Drive / Master System /
+Game Gear, Sega CD, Nintendo 64, GameCube, Wii, PlayStation, PSP, PlayStation 2, PlayStation 3.
+Not yet: PS Vita, Xbox 360, Switch. GameCube/Wii controls need a Deck check
+(`docs/decisions/0004-dolphin.md`).
 
 ## Known limits of this test build
 - Not tested on a real Steam Deck yet: hotkey buttons, player 1 when docked, PCSX2 and

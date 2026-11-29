@@ -37,9 +37,10 @@ from . import settings as user_settings
 from . import achievements
 from . import artwork
 from . import cloud
+from . import pergame
 from . import steam
 from . import transfer
-from .library import library_dict, list_games, record_play, set_favorite
+from .library import clean_title, library_dict, list_games, record_play, set_favorite
 from .paths import Layout, find_removable_storage
 
 
@@ -214,7 +215,8 @@ def cmd_status(args, layout: Layout) -> int:
     data = {"root": str(layout.root), "roms": str(layout.roms), "bios": str(layout.bios),
             "firmware": firmware,
             "ps2_bios": ps2.is_dir() and any(p.suffix.lower() == ".bin" for p in ps2.iterdir()), "storage": [str(d) for d in find_removable_storage()],
-            "setup_done": (layout.root / ".setup-done").exists()}
+            "setup_done": (layout.root / ".setup-done").exists(),
+            "steam": steam.pending(layout, [g.__dict__ for g in list_games(layout)])}
     _out(args, data, "\n".join(f"{k}: {v}" for k, v in data.items()))
     return 0
 
@@ -362,6 +364,50 @@ def cmd_artwork(args, layout: Layout) -> int:
     return 0 if r["ok"] else 1
 
 
+def _parse_game_setting(key: str, text: str):
+    if key in ("smooth", "integer"):
+        return user_settings.parse_on_off(text)
+    if key == "runahead":
+        try:
+            return int(text)
+        except ValueError:
+            raise ValueError("runahead must be 0, 1 or 2")
+    return text
+
+
+def cmd_game_settings(args, layout: Layout) -> int:
+    rom = str(Path(args.rom))
+    if args.reset:
+        pergame.reset_user_settings(layout, rom)
+    elif args.key:
+        if args.value is None:
+            raise ValueError("Give a value")
+        pergame.set_user_setting(layout, rom, args.key, _parse_game_setting(args.key, args.value))
+    launcher = Launcher.load(layout)
+    system = args.system or launcher.guess_system(Path(rom)) or ""
+    title = clean_title(Path(rom).stem)
+    data = {"ok": True, "system": system,
+            "effective": pergame.effective(layout, system, title, rom),
+            "yours": pergame.user_settings_for(layout, rom),
+            "supported": launcher.systems.get(system, {}).get("emulator") == "retroarch"}
+    _out(args, data, "\n".join(f"{k}: {v}" for k, v in data["effective"].items()) or "Defaults")
+    return 0
+
+
+def cmd_states(args, layout: Layout) -> int:
+    states = pergame.list_states(layout, args.rom)
+    _out(args, {"ok": True, "states": states},
+         "\n".join(f"slot {s['slot']}: {time.strftime('%Y-%m-%d %H:%M', time.localtime(s['modified']))}"
+                   for s in states) or "No save states yet")
+    return 0
+
+
+def cmd_presets(args, layout: Layout) -> int:
+    r = pergame.update_presets(layout)
+    _out(args, r, f"{r['presets']} presets downloaded." if r["ok"] else r["error"])
+    return 0 if r["ok"] else 1
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -372,7 +418,8 @@ def cmd_library(args, layout: Layout) -> int:
 def cmd_launch(args, layout: Layout) -> int:
     launcher = Launcher.load(layout)
     plan = launcher.plan(args.rom, args.system, safe=args.safe,
-                         netplay_host=args.host_online, netplay_join=args.join)
+                         netplay_host=args.host_online, netplay_join=args.join,
+                         state_slot=args.state)
     if args.dry_run or not plan.ok:
         text = " ".join(plan.command) if plan.ok else "Can't start this game:\n  " + \
             "\n  ".join(plan.problems)
@@ -382,6 +429,11 @@ def cmd_launch(args, layout: Layout) -> int:
         print(note, file=sys.stderr)
     if plan.command[0] in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui") and not args.safe:
         _apply_configs(layout)  # picks up a controller plugged in since last time
+    if plan.command[0] == "retroarch" and not args.safe:
+        core_so = next((Path(a).name for a in plan.command if a.endswith("_libretro.so")), "")
+        if core_so in pergame.CORE_NAMES:
+            values = pergame.effective(layout, plan.system, clean_title(Path(args.rom).stem), str(Path(args.rom)))
+            pergame.write_game_override(pergame.CORE_NAMES[core_so], Path(args.rom), values)
     record_play(layout, args.rom)
     return Launcher.run(plan)
 
@@ -416,6 +468,15 @@ def main(argv: list[str] | None = None) -> int:
     ac.add_argument("username", nargs="?")
     ac.add_argument("--hardcore", action="store_true")
     sub.add_parser("artwork", help="download missing cover art from SteamGridDB")
+    gs = sub.add_parser("game-settings", help="per-game settings: ROM [KEY VALUE] [--reset]")
+    gs.add_argument("rom")
+    gs.add_argument("key", nargs="?", choices=list(pergame.SCHEMA))
+    gs.add_argument("value", nargs="?")
+    gs.add_argument("--reset", action="store_true")
+    gs.add_argument("--system")
+    stt = sub.add_parser("states", help="list a game's save states")
+    stt.add_argument("rom")
+    sub.add_parser("presets", help="download the latest community presets")
     sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
@@ -432,6 +493,7 @@ def main(argv: list[str] | None = None) -> int:
     l.add_argument("--safe", action="store_true", help="start with default settings")
     l.add_argument("--host-online", action="store_true", help="netplay: host a game a friend can join")
     l.add_argument("--join", metavar="ADDRESS", help="netplay: join a friend's game")
+    l.add_argument("--state", type=int, metavar="SLOT", help="start from a save state (RetroArch)")
     l.add_argument("--dry-run", action="store_true", help="show the command without running it")
     s = sub.add_parser("scan")
     s.add_argument("path")
@@ -459,7 +521,8 @@ def main(argv: list[str] | None = None) -> int:
                 "settings": cmd_settings, "import": cmd_import,
                 "transfer": cmd_transfer, "cloud": cmd_cloud,
                 "favorite": cmd_favorite, "achievements": cmd_achievements,
-                "artwork": cmd_artwork}
+                "artwork": cmd_artwork, "game-settings": cmd_game_settings,
+                "presets": cmd_presets, "states": cmd_states}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())

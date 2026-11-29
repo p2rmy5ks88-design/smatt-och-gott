@@ -13,11 +13,15 @@ separate programs or RetroArch cores loaded at runtime.
 | mGBA | Game Boy Advance | MPL-2.0 | github.com/libretro/mgba |
 | Genesis Plus GX | Mega Drive, Master System, Game Gear, Sega CD | **Non-commercial** (Genesis Plus GX license) | github.com/libretro/Genesis-Plus-GX |
 | Beetle PSX (Mednafen) | PlayStation | GPL-2.0 | github.com/libretro/beetle-psx-libretro |
+| DeSmuME | Nintendo DS | GPL-2.0 | github.com/libretro/desmume |
+| PPSSPP 1.20.4 | PSP | GPL-2.0+ | github.com/hrydgard/ppsspp |
+| Dolphin 2609b | GameCube / Wii | GPL-2.0+ | github.com/dolphin-emu/dolphin |
 | Mupen64Plus-Next | Nintendo 64 | GPL-2.0 | github.com/libretro/mupen64plus-libretro-nx |
 | PCSX2 2.8.2 | PlayStation 2 | GPL-3.0 | github.com/PCSX2/pcsx2 |
 | RPCS3 0.0.43 | PlayStation 3 | GPL-2.0 | github.com/RPCS3/rpcs3 |
 | Godot 4.7.2 (export template) | Launcher | MIT | github.com/godotengine/godot |
 | rclone 1.76.0 | Cloud saves | MIT | github.com/rclone/rclone |
+| segno 1.6.6 | QR code for Wi-Fi transfer | BSD-3-Clause | github.com/heuer/segno |
 | Inter 4.1, Space Grotesk | Launcher fonts | SIL OFL 1.1 | github.com/rsms/inter, github.com/floriankarsten/space-grotesk |
 
 **Consequence of the non-commercial cores:** DeckPlay must stay free. It can't be sold

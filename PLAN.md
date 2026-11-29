@@ -87,7 +87,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
 
 ### Phase 1 — Packaging spike: prove the hard systems (week 2–4)
-- [x] Flatpak manifest bundling RetroArch + cores: NES, SNES, GB/GBC, GBA, Mega Drive/Sega CD, N64, PS1 + PCSX2 (PS2); all checked inside the installed package by CI
+- [x] Flatpak manifest bundling RetroArch + cores: NES, SNES, GB/GBC, GBA, DS, Mega Drive/Sega CD, N64, PS1, PSP + Dolphin (GameCube/Wii) + PCSX2 (PS2) + RPCS3 (PS3); checked inside the installed package by CI
 - [~] Add RPCS3 inside the Flatpak — RPCS3 0.0.43-20372 builds in CI. To do: boot test on a Deck (guide: `docs/decisions/0001-ps3-rpcs3.md`)
 - [ ] **Xenia Canary via Wine/Proton** inside the sandbox: boot test, measure FPS. Go/no-go decision
 - [ ] Switch emulator: pick the fork, check its license and maintenance, boot a homebrew `.nro`. Go/no-go decision
@@ -115,13 +115,13 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [~] First-run wizard: BIOS & firmware step built in Godot (scan + Sony download). Storage, Steam sync, cloud sync steps to do
 - [x] Library: grid, console filter, recently played, favorites (Y), search
 - [x] Cover art from SteamGridDB with the user's own free API key; shown in DeckPlay and copied to Steam's library on "Add to Steam"
-- [~] Game page: play, safe mode, favorite, plain-language problems, hotkeys. Per-game settings, save-state browser to do
+- [x] Game page: play, safe mode, favorite, problems in plain words, hotkeys, per-game picture settings, save states (load from a slot), online play
 - [x] Settings screen: Decky in-game buttons, hotkeys, backups + restore, remove from Steam, earlier versions, about/licenses
 - [~] Full controller navigation: D-pad focus, A/B, L1/R1 tabs; 19 headless UI checks in CI. Test on a Deck
 - [ ] **Done when:** a new user can go from install to playing without leaving Game Mode
 
 ### Phase 4 — Steam & Decky integration (week 10–14)
-- [x] "Add to Steam library": one entry per game with cover art, keeps other shortcuts, refuses while Steam runs (`steam-sync`). Automatic re-sync to do
+- [x] "Add to Steam library": one entry per game with cover art, keeps other shortcuts, refuses while Steam runs; Home reminds you of new games not in Steam (a silent automatic sync is impossible: Steam is always running in Game Mode)
 - [~] Decky plugin: RetroArch in-game actions (opt-in), hotkey cheat sheet, install check; built + tested in CI. To do: per-game resolution / FPS / shader
 - [x] Decky plugin talks to the core via `flatpak run --command=deckplay-core` (no extra socket needed)
 - [ ] ~~Built-in install~~: not possible from the sandbox (Decky's folder is root-owned). Install from ZIP until it's in the Decky store
@@ -131,14 +131,14 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 ### Phase 5 — Sync & transfer (week 12–16)
 - [x] Cloud saves via rclone 1.76 (bundled): Google Drive, Dropbox or any folder; newest copy wins, backup before every sync (incl. PS3 saves). OneDrive later
 - [ ] Syncthing option for Deck ↔ PC (the "folder" option covers a synced or network folder for now)
-- [x] **Wi-Fi transfer:** upload page with a random code in the address; only to roms/bios; never overwrites; stops when you leave the tab. QR code to do
+- [x] **Wi-Fi transfer:** upload page with a random code in the address + QR code; only to roms/bios; never overwrites; stops when you leave the tab
 - [x] USB / SD import: sorts games by console, copies PS3 folders and .cue tracks, skips shared file types, never overwrites
 - [ ] **Done when:** play on Deck, continue on a second Deck with the same save
 
 ### Phase 6 — Extras that make it great (week 14–20)
 - [x] RetroAchievements: one sign-in (token only, password never stored) applied to RetroArch and PCSX2; hardcore option
 - [x] Netplay for RetroArch consoles: Host / Join a friend's address from the game page (Dolphin not packaged)
-- [ ] Community per-game presets (opt-in download, like ProtonDB for emulator settings)
+- [x] Community presets: `presets/presets.json` on this branch (hosted by GitHub, contributions via pull request), sanitised on download; your own choices win
 - [ ] Optional fast-track updates per emulator (beta channel)
 - [ ] HDR in RetroArch where SteamOS supports it; light-gun / gyro profiles
 - [ ] Preinstalled homebrew pack: shortlist ~10–30 freely licensed games, verify each license

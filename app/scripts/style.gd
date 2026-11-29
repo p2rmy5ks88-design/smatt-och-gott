@@ -137,3 +137,19 @@ static func add_cover(panel: Control, path) -> void:
 	rect.clip_contents = true
 	panel.add_child(rect)
 	panel.move_child(rect, 0)
+
+
+## A QR code (rows of "1"/"0") as a crisp texture with the quiet zone scanners need.
+static func qr_texture(rows: Array, scale: int = 6) -> Texture2D:
+	if rows.is_empty():
+		return null
+	var n: int = rows.size()
+	var border := 4
+	var img := Image.create((n + border * 2) * scale, (n + border * 2) * scale, false, Image.FORMAT_RGB8)
+	img.fill(Color.WHITE)
+	for y in n:
+		var row := str(rows[y])
+		for x in row.length():
+			if row[x] == "1":
+				img.fill_rect(Rect2i((x + border) * scale, (y + border) * scale, scale, scale), Color.BLACK)
+	return ImageTexture.create_from_image(img)

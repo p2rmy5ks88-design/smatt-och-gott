@@ -1,1 +1,1 @@
-{"root": "/home/deck/DeckPlay", "roms": "/home/deck/DeckPlay/roms", "bios": "/home/deck/DeckPlay/bios", "firmware": {"ps3": false, "psvita": false}, "storage": ["/run/media/deck/BACKUP"], "setup_done": true}
+{"root": "/home/deck/DeckPlay", "roms": "/home/deck/DeckPlay/roms", "bios": "/home/deck/DeckPlay/bios", "firmware": {"ps3": false, "psvita": false}, "storage": ["/run/media/deck/BACKUP"], "setup_done": true, "steam": {"synced_before": true, "new_games": 2}}

@@ -58,6 +58,8 @@ def retroarch_settings(layout: Layout, player_order: list[int] | None = None) ->
         "libretro_directory": os.environ.get("DECKPLAY_LIBRETRO_DIR", "/app/lib/libretro"),
         "quit_press_twice": "false",         # Select + Start quits at once
         "config_save_on_exit": "true",
+        "auto_overrides_enable": "true",     # per-game settings (written by DeckPlay)
+        "savestate_thumbnail_enable": "true",  # pictures in the save-state list
     }
     from . import settings as user_settings
     network = user_settings.load(layout)["retroarch_network_commands"]

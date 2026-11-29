@@ -219,4 +219,24 @@ def sync(layout: Layout, games: list[dict], system_labels: dict[str, str],
         tmp.replace(path)
         stats["artwork"] = copy_artwork(user, games, wanted)
         results.append({"account": user.name, **stats})
+    _remember(layout, [g["path"] for g in games])
     return {"ok": True, "accounts": results}
+
+
+SYNC_FILE = ".steam-sync.json"
+
+
+def _remember(layout: Layout, paths: list[str]) -> None:
+    import json
+    layout.root.mkdir(parents=True, exist_ok=True)
+    (layout.root / SYNC_FILE).write_text(json.dumps({"paths": sorted(paths)}))
+
+
+def pending(layout: Layout, games: list[dict]) -> dict:
+    """How many games aren't in Steam yet (only meaningful after a first sync)."""
+    import json
+    try:
+        synced = set(json.loads((layout.root / SYNC_FILE).read_text())["paths"])
+    except (OSError, ValueError, KeyError):
+        return {"synced_before": False, "new_games": 0}
+    return {"synced_before": True, "new_games": sum(1 for g in games if g["path"] not in synced)}

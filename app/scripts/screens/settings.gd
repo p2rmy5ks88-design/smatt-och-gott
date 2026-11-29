@@ -101,6 +101,12 @@ func refresh() -> void:
 	art_key.text = str(values.get("steamgriddb_key", ""))
 	_button(art, "Get cover art", get_covers)
 
+	var pre := _section("Community presets", "Recommended picture settings per console and game, shared by DeckPlay users "
+		+ "on GitHub. Your own choices on a game page always win.")
+	_button(pre, "Update presets", func() -> void:
+		var r: Dictionary = await core.run_json_async(["presets"])
+		message.emit("Community presets", "%d presets ready." % int(r.get("presets", 0)) if r.get("ok", false) else str(r.get("error", ""))))
+
 	var keys := _section("Hotkeys", "Hold Select and press:")
 	for line in core.hotkeys():
 		keys.add_child(Style.label(str(line), 17, Style.TEXT_2))

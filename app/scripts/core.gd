@@ -187,16 +187,16 @@ var transfer_pid := -1
 var transfer_running := false
 
 
-## Starts the Wi-Fi upload page; returns its address ("" if it didn't start).
-func start_transfer(root: String) -> String:
+## Starts the Wi-Fi upload page; returns {"url", "qr"} ({} if it didn't start).
+func start_transfer(root: String) -> Dictionary:
 	stop_transfer(root)
 	calls.append(["transfer"])
 	if is_fake():
 		transfer_running = true
-		return "http://192.168.1.20:8765/abc123/"
+		return {"url": "http://192.168.1.20:8765/abc123/", "qr": ["1110111", "1010101", "1110111", "0000000", "1101011", "0110110", "1011101"]}
 	transfer_pid = OS.create_process(core_cmd, PackedStringArray(["transfer"]))
 	if transfer_pid <= 0:
-		return ""
+		return {}
 	var state := root.path_join(".transfer.json")
 	for i in 100:  # up to ~5 s for the server to start
 		await get_tree().create_timer(0.05).timeout
@@ -204,8 +204,8 @@ func start_transfer(root: String) -> String:
 			var info = JSON.parse_string(FileAccess.get_file_as_string(state))
 			if typeof(info) == TYPE_DICTIONARY and int(info.get("pid", -1)) == transfer_pid:
 				transfer_running = true
-				return str(info.get("url", ""))
-	return ""
+				return info
+	return {}
 
 
 func stop_transfer(root: String) -> void:

@@ -64,8 +64,16 @@ class Launcher:
         return matches[0] if len(matches) == 1 else None
 
     def plan(self, rom: str | Path, system: str | None = None, safe: bool = False,
-             netplay_host: bool = False, netplay_join: str | None = None) -> LaunchPlan:
+             netplay_host: bool = False, netplay_join: str | None = None,
+             state_slot: int | None = None) -> LaunchPlan:
         plan = self._plan(rom, system)
+        if state_slot is not None and plan.command:
+            if plan.command[0] != "retroarch":
+                plan.problems.append("Starting from a save state works for RetroArch consoles only.")
+            elif not 0 <= state_slot <= 999:
+                plan.problems.append("Unknown save-state slot.")
+            else:
+                plan.command[1:1] = [f"--entryslot={state_slot}"]
         if (netplay_host or netplay_join) and plan.command:
             if plan.command[0] != "retroarch":
                 plan.problems.append("Online play works for RetroArch consoles (NES to PS1) only.")

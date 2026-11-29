@@ -47,6 +47,7 @@ func run() -> void:
 	var home = main.screens["home"]
 	check(home.play_button != null and home.play_button.has_focus(), "Play button has controller focus")
 	check(home.first_tile != null, "recently played row shows tiles")
+	check(home.steam_hint != null and home.steam_hint.text.begins_with("2 new games"), "Home reminds about games not in Steam yet")
 
 	print("Library")
 	main._unhandled_input(action("tab_next"))
@@ -107,6 +108,16 @@ func run() -> void:
 	check(not main.overlay.visible, "OK closes the message")
 	main.core.fake_game_result = {"exit_code": 0, "output": ""}
 	check(game.join_field != null, "NES games offer online play")
+	check(game.setting_buttons.size() == 4 and game.setting_buttons["aspect"].text == "Shape: 4:3", "per-game picture settings show the preset")
+	game.setting_buttons["aspect"].pressed.emit()
+	check(last_call(main) == ["game-settings", main.screens["game"].game["path"], "aspect", "16:9"] and game.setting_buttons["aspect"].text == "Shape: 16:9", "pressing a setting switches to the next value and saves it")
+	game.setting_buttons["smooth"].pressed.emit()
+	check(last_call(main)[3] == "on", "on/off settings are saved as on/off")
+	var state_buttons: Array = game.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Slot 3"))
+	check(state_buttons.size() == 1, "save states are listed on the game page")
+	state_buttons[0].pressed.emit()
+	await frames(3)
+	check(main.core.calls.any(func(c): return c[0] == "launch" and "--state" in c and "3" in c), "Load starts the game from that slot")
 	game.join_field.text = "192.168.1.20"
 	game.start(false, ["--join", "192.168.1.20"])
 	await frames(3)
@@ -130,6 +141,7 @@ func run() -> void:
 	check(sync.wifi_button.has_focus(), "Wi-Fi transfer button has focus")
 	await sync.toggle_wifi()
 	check(sync.wifi_label.text.begins_with("http://") and main.core.transfer_running, "Wi-Fi transfer shows the address to open")
+	check(sync.qr_rect.texture != null and sync.qr_rect.texture.get_width() == (7 + 8) * 6, "a QR code is shown for the address")
 	check(sync.usb_box.get_child_count() == 1, "the USB stick is offered for import")
 	sync.usb_box.get_child(0).pressed.emit()
 	await frames(4)

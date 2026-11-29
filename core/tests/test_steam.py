@@ -79,3 +79,11 @@ def test_cli_without_steam(tmp_path, monkeypatch):
     monkeypatch.setenv("DECKPLAY_STEAM_HOME", str(tmp_path / "nohome"))
     monkeypatch.setattr(steam, "steam_running", lambda run=None: False)
     assert main(["--home", str(tmp_path / "h"), "steam-sync"]) == 1
+
+
+def test_pending_counts_new_games(tmp_path):
+    layout = Layout(tmp_path)
+    assert steam.pending(layout, GAMES) == {"synced_before": False, "new_games": 0}
+    no_steam = lambda cmd, **kw: type("P", (), {"returncode": 1})()
+    steam.sync(layout, GAMES[:2], LABELS, userdata=[_user(tmp_path)], run=no_steam)
+    assert steam.pending(layout, GAMES) == {"synced_before": True, "new_games": 1}

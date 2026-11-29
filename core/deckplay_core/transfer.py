@@ -147,11 +147,22 @@ def make_handler(layout: Layout, token: str, dests: dict[str, Path]):
     return Handler
 
 
+def qr_rows(text: str) -> list[str]:
+    """QR code as rows of '1' (dark) / '0' (light), no border. [] if segno is missing."""
+    try:
+        import segno
+    except ImportError:
+        return []
+    return ["".join("1" if cell else "0" for cell in row)
+            for row in segno.make(text, error="m").matrix]
+
+
 def start(layout: Layout, port: int = 8765, host: str = "0.0.0.0") -> tuple[ThreadingHTTPServer, dict]:
     token = secrets.token_urlsafe(6)
     server = ThreadingHTTPServer((host, port), make_handler(layout, token, targets(layout)))
-    info = {"url": f"http://{local_ip()}:{server.server_address[1]}/{token}/",
-            "port": server.server_address[1], "token": token, "pid": os.getpid()}
+    url = f"http://{local_ip()}:{server.server_address[1]}/{token}/"
+    info = {"url": url, "port": server.server_address[1], "token": token, "pid": os.getpid(),
+            "qr": qr_rows(url)}
     layout.root.mkdir(parents=True, exist_ok=True)
     (layout.root / STATE_FILE).write_text(json.dumps(info))
     return server, info

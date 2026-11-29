@@ -12,6 +12,7 @@ var accent: Color
 var hints: Array = [["A", "Play"], ["B", "Back"]]
 var play_button: Button
 var first_tile: Button
+var steam_hint: Label
 
 
 func setup(core_node: Node, accent_color: Color) -> void:
@@ -26,6 +27,7 @@ func refresh() -> void:
 		c.queue_free()
 	play_button = null
 	first_tile = null
+	steam_hint = null
 	var recent: Array = core.library.get("recent", [])
 	var games: Array = core.library.get("games", [])
 	if games.is_empty():
@@ -34,6 +36,14 @@ func refresh() -> void:
 	var last: Dictionary = recent[0] if not recent.is_empty() else games[0]
 	_hero(last, not recent.is_empty())
 
+	var st: Dictionary = core.status()
+	var new_games := int(st.get("steam", {}).get("new_games", 0))
+	if new_games > 0:
+		var hint := Style.label("%d new game%s not in your Steam library yet: Library → Add to Steam (in Desktop Mode, with Steam closed)."
+			% [new_games, "" if new_games == 1 else "s"], 16, Style.WARN)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		add_child(hint)
+		steam_hint = hint
 	var heading := Style.label("Recently played" if recent.size() > 1 else "Your games", 20, Style.TEXT, true)
 	add_child(heading)
 	var row := HBoxContainer.new()

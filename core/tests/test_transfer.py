@@ -62,3 +62,11 @@ def test_safe_name():
     assert transfer.safe_name("..%2F..%2Fetc%2Fpasswd") == "passwd"
     assert transfer.safe_name("a%5Cb.bin") == "b.bin"
     assert transfer.safe_name("..") is None
+
+
+def test_qr_code_encodes_the_address(server):
+    _, base, info = server
+    rows = info["qr"]
+    assert rows and len(rows) == len(rows[0]) and set("".join(rows)) <= {"0", "1"}
+    import segno
+    assert rows == ["".join("1" if c else "0" for c in r) for r in segno.make(info["url"], error="m").matrix]

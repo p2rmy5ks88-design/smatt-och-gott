@@ -11,6 +11,7 @@ var hints: Array = [["A", "Select"], ["B", "Back"], ["L1/R1", "Switch tab"]]
 var root_dir := ""
 var wifi_button: Button
 var wifi_label: Label
+var qr_rect: TextureRect
 var usb_box: VBoxContainer
 var cloud_label: Label
 var cloud_box: HBoxContainer
@@ -26,6 +27,12 @@ func setup(core_node: Node, accent_color: Color) -> void:
 	wifi_label = Style.label("", 22, accent, true)
 	wifi_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	wifi.add_child(wifi_label)
+	qr_rect = TextureRect.new()
+	qr_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	qr_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	qr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	qr_rect.custom_minimum_size = Vector2(0, 0)
+	wifi.add_child(qr_rect)
 	wifi_button = Button.new()
 	wifi_button.text = "Start Wi-Fi transfer"
 	wifi_button.pressed.connect(toggle_wifi)
@@ -120,15 +127,20 @@ func toggle_wifi() -> void:
 	if core.transfer_running:
 		core.stop_transfer(root_dir)
 		wifi_label.text = ""
+		qr_rect.texture = null
+		qr_rect.custom_minimum_size = Vector2(0, 0)
 		wifi_button.text = "Start Wi-Fi transfer"
 		return
 	wifi_button.disabled = true
-	var url: String = await core.start_transfer(root_dir)
+	var info: Dictionary = await core.start_transfer(root_dir)
 	wifi_button.disabled = false
+	var url := str(info.get("url", ""))
 	if url == "":
 		message.emit("Wi-Fi transfer", "The transfer page didn't start. Run Check my install under BIOS & firmware.")
 		return
 	wifi_label.text = url
+	qr_rect.texture = Style.qr_texture(info.get("qr", []))
+	qr_rect.custom_minimum_size = Vector2(220, 220) if qr_rect.texture != null else Vector2(0, 0)
 	wifi_button.text = "Stop Wi-Fi transfer"
 
 

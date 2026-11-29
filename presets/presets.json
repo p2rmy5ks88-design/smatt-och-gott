@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "_comment": "Community presets for DeckPlay. Keys: aspect (core|4:3|16:9|full), smooth (true/false), integer (true/false), runahead (0-2). '*' = every game on that console. Game names are matched without case, punctuation or tags like (USA). Add games via pull request.",
+  "systems": {
+    "nes":     {"*": {"aspect": "4:3", "smooth": false, "runahead": 1}},
+    "snes":    {"*": {"aspect": "4:3", "smooth": false, "runahead": 1}},
+    "gb":      {"*": {"aspect": "core", "integer": true, "smooth": false}},
+    "gbc":     {"*": {"aspect": "core", "integer": true, "smooth": false}},
+    "gba":     {"*": {"aspect": "core", "integer": true, "smooth": false}},
+    "genesis": {"*": {"aspect": "4:3", "smooth": false, "runahead": 1}},
+    "segacd":  {"*": {"aspect": "4:3", "smooth": false}},
+    "n64":     {"*": {"aspect": "4:3", "smooth": true}},
+    "psx":     {"*": {"aspect": "4:3", "smooth": false}},
+    "nds":     {"*": {"aspect": "core", "smooth": true}},
+    "psp":     {"*": {"aspect": "core", "smooth": true}}
+  }
+}
