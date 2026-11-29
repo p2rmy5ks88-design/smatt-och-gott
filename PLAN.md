@@ -20,6 +20,21 @@ These keep the project alive. Projects that broke them (Yuzu) were shut down.
 - Preinstalled games are **only homebrew with a license that allows redistribution**.
   Each game gets a license file in `games/<name>/LICENSE` before it's added.
 - Don't link to ROM or BIOS download sites anywhere in the app, docs or issues.
+  That includes third-party BIOS collections (GitHub "retrobios"-style repos, free-download sites).
+  Files from those must never be copied into this repo or the app.
+
+### Firmware Sony publishes itself (PS3, PS Vita)
+
+Sony hosts PS3 and PS Vita system software as free public downloads, which lets the
+setup wizard be close to plug and play without us redistributing anything:
+
+- The wizard shows a **"Download official firmware from Sony"** button. With the user's
+  OK, it downloads straight from Sony's own servers onto the user's device, checks the
+  hash against `core/firmware/known_firmware.json`, then installs it into RPCS3 / Vita3K.
+- If the user already has the file, "Import from file" does the same check and install.
+- Before 1.0: re-check Sony's download terms and that the URLs are stable; fall back to
+  opening Sony's page in the browser if direct download isn't allowed.
+- PS4 firmware is not used: PS4 isn't a target system in this plan.
 
 ---
 
@@ -79,6 +94,8 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] Shared folder layout: `~/DeckPlay/{roms,bios,saves,states,screenshots}`, SD card auto-detect
 - [ ] Config writer per emulator: paths, controller profile, hotkeys, resolution presets
 - [ ] **BIOS/keys import wizard:** scan a folder/USB/SD → hash-match → copy to the right place → report what's missing
+- [ ] **Official firmware download:** PS3 + Vita firmware from Sony's servers → hash check → install (see "Firmware Sony publishes itself")
+- [x] Hash list for PS3 4.92 and Vita 3.74 firmware in `core/firmware/known_firmware.json`
 - [ ] **Player-1 fix:** when docked and an external pad is connected, make it P1 automatically
 - [ ] **Unified hotkeys:** map one scheme (save/load state, menu, fast-forward, exit) onto every emulator; document gaps
 - [ ] **Auto-backup** saves + states before every update; keep the last 5

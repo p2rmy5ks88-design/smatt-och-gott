@@ -1,0 +1,38 @@
+{
+  "_comment": "Hashes only, used to verify firmware the user supplies or downloads from Sony. Never commit the firmware files themselves.",
+  "firmware": [
+    {
+      "system": "ps3",
+      "emulator": "rpcs3",
+      "file": "PS3UPDAT.PUP",
+      "version": "4.92",
+      "size": 206177436,
+      "md5": "c179ad173bbc08b55431d30947725a4b",
+      "sha256": "99c044293290d0338ffee4ea7d21f993523b1b69012af7f09ae719efe2c9d464",
+      "install": "rpcs3 --installfw <path>",
+      "official_source": "Sony PlayStation 3 system software update page"
+    },
+    {
+      "system": "psvita",
+      "emulator": "vita3k",
+      "file": "PSVUPDAT.PUP",
+      "version": "3.74",
+      "size": 133834240,
+      "md5": "f2c7b12fe85496ec88a0391b514d6e3b",
+      "sha256": "6ef6dc8da6db026f28647713e473486d770087a605c52a8d751bfca7478386cf",
+      "install": "Vita3K firmware install dialog (also needs PSP2UPDAT font package)",
+      "official_source": "Sony PS Vita system software update page"
+    },
+    {
+      "system": "ps4",
+      "emulator": null,
+      "file": "PS4UPDATE.PUP",
+      "version": "unknown (encrypted SLB2 container)",
+      "size": 339863552,
+      "md5": "67aafbb4523d359dea2b4cd6f4cfd0d8",
+      "sha256": "4b320246bb578c6c5a237184a79338c74f82a3ad2296412722fd775334368719",
+      "install": "Not used: PS4 is not a target system yet",
+      "official_source": "Sony PS4 system software update page"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Never commit firmware, BIOS, keys or game files
+*.PUP
+*.pup
+*.bin
+*.rom
+*.keys
+prod.keys
+title.keys
+*.iso
+*.chd
+*.nsp
+*.xci
+*.zip
+*.7z
+bios/
+firmware/*.PUP
+roms/
