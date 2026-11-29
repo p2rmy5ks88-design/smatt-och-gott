@@ -1,0 +1,149 @@
+# Build Plan — Plug-and-Play Emulation Platform for Steam Deck
+
+Working name: **DeckPlay** (rename anytime).
+Branch: `steamdeck-emulator` — separate from `main`; the Little Plates site is untouched.
+
+## Goal
+
+One install from Discover (Flatpak), open it, and play. Every emulator is bundled and
+pre-configured, with no extra installs, including PS3, Xbox 360 and Switch where a working
+Linux build exists. It fixes the reliability gaps found in RetroDECK and has a modern
+controller-first UI and a built-in Decky plugin.
+
+## Legal ground rules (non-negotiable)
+
+These keep the project alive. Projects that broke them (Yuzu) were shut down.
+
+- **No copyrighted BIOS, firmware, keys or commercial games are ever committed or bundled.**
+- Users supply their **own dumps**. The app finds, verifies (by hash) and installs them.
+- Hash lists (MD5/SHA1 of known-good BIOS files) are fine to ship. The files themselves are not.
+- Preinstalled games are **only homebrew with a license that allows redistribution**.
+  Each game gets a license file in `games/<name>/LICENSE` before it's added.
+- Don't link to ROM or BIOS download sites anywhere in the app, docs or issues.
+
+---
+
+## Architecture
+
+| Layer | Choice | Why |
+|---|---|---|
+| Packaging | Flatpak (Flathub + own repo) | Installs and updates through Discover, sandboxed, one-step updates |
+| Launcher UI | Godot 4 | Controller-first, smooth on Deck, same engine RetroDECK picked for its configurator |
+| Core service | Python 3 or Rust daemon | Config writing, BIOS scan, sync, backups, Steam shortcuts |
+| Multi-system | RetroArch + stable cores | NES, SNES, GB/GBC/GBA, Genesis, N64, PC Engine, arcade |
+| Steam integration | Write `shortcuts.vdf` directly + artwork from SteamGridDB API | One-tap "add all games to Steam" |
+| Decky plugin | TypeScript + `@decky/ui` | Quick settings in the Steam sidebar |
+| Cloud sync | rclone (Drive/Dropbox/OneDrive) + Syncthing option | Fixes RetroDECK's missing cloud saves |
+| CI | GitHub Actions on this branch | Builds Flatpak, runs tests, publishes nightly |
+
+### Emulator per system (re-verify each at build time; projects change fast)
+
+| System | Emulator | Notes / risk |
+|---|---|---|
+| PS1 | DuckStation | User BIOS required |
+| PS2 | PCSX2 | User BIOS required |
+| PSP | PPSSPP | No BIOS needed |
+| PS Vita | Vita3K | User firmware required |
+| **PS3** | **RPCS3** | Native Linux AppImage/Flatpak. User installs PS3 firmware (PUP) from Sony via the wizard |
+| GameCube / Wii | Dolphin | No BIOS needed |
+| Wii U | Cemu | User keys required |
+| DS | melonDS | BIOS optional |
+| 3DS | Azahar (Citra successor) | Check current status |
+| Xbox | xemu | User BIOS/EEPROM required |
+| **Xbox 360** | **Xenia Canary** | Mainly Windows. Plan: run through bundled Wine/Proton layer. **High risk**: needs a prototype first |
+| **Switch** | Maintained Ryujinx fork (evaluate at build time) | **High legal + technical risk.** Ship the emulator only. User provides keys/firmware from their own console. Be ready to drop it |
+
+---
+
+## Phases and tasks
+
+Status: `[ ]` todo · `[~]` in progress · `[x]` done
+
+### Phase 0 — Foundations (week 1–2)
+- [ ] Confirm the final project name and check for trademark clashes
+- [ ] Repo layout: `app/` (Godot), `core/` (service), `decky/`, `flatpak/`, `docs/`, `games/`
+- [ ] License the project (GPL-3.0, compatible with the bundled emulators)
+- [ ] GitHub Actions: lint + test + build artifact on every push to this branch
+- [ ] Write `CONTRIBUTING.md` including the legal ground rules above
+- [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
+
+### Phase 1 — Packaging spike: prove the hard systems (week 2–4)
+- [ ] Flatpak manifest bundling RetroArch + 3 cores; launches a homebrew NES game in Game Mode
+- [ ] Add RPCS3 inside the Flatpak; boot a PS3 homebrew test
+- [ ] **Xenia Canary via Wine/Proton** inside the sandbox: boot test, measure FPS. Go/no-go decision
+- [ ] Switch emulator: pick the fork, check its license and maintenance, boot a homebrew `.nro`. Go/no-go decision
+- [ ] Measure Flatpak size; decide on bundling everything vs. optional "component packs"
+- [ ] **Done when:** a written go/no-go for each of PS3, 360 and Switch is in `docs/decisions/`
+
+### Phase 2 — Core service (week 4–8)
+- [ ] Shared folder layout: `~/DeckPlay/{roms,bios,saves,states,screenshots}`, SD card auto-detect
+- [ ] Config writer per emulator: paths, controller profile, hotkeys, resolution presets
+- [ ] **BIOS/keys import wizard:** scan a folder/USB/SD → hash-match → copy to the right place → report what's missing
+- [ ] **Player-1 fix:** when docked and an external pad is connected, make it P1 automatically
+- [ ] **Unified hotkeys:** map one scheme (save/load state, menu, fast-forward, exit) onto every emulator; document gaps
+- [ ] **Auto-backup** saves + states before every update; keep the last 5
+- [ ] **Rollback:** restore the previous component version + backup in one action
+- [ ] **Safe-mode launch:** run a game with default settings without deleting user settings
+- [ ] Unit tests for config writers and the hash matcher
+- [ ] **Done when:** a fresh install + user BIOS folder → every system boots a test file with zero manual steps
+
+### Phase 3 — Launcher UI (week 6–12, overlaps Phase 2)
+- [ ] Design mockups: home, library grid, game page, settings, first-run wizard
+- [ ] Design system: colors, type, focus states (must be readable at 7" and on a TV)
+- [ ] First-run wizard: storage location → BIOS scan → Steam sync → cloud sync (all skippable)
+- [ ] Library: grid/list, filters by system, recently played, favorites, search with on-screen keyboard
+- [ ] Artwork scraper (ScreenScraper / SteamGridDB, with user's own API key)
+- [ ] Game page: play, safe mode, per-game settings, save-state browser
+- [ ] Full controller navigation, no touchscreen or mouse required
+- [ ] **Done when:** a new user can go from install to playing without leaving Game Mode
+
+### Phase 4 — Steam & Decky integration (week 10–14)
+- [ ] One-tap "Add all games to Steam" with artwork; re-sync automatically when ROMs change
+- [ ] Decky plugin: per-game quick settings (resolution, FPS limit, shader, hotkey cheat sheet)
+- [ ] Decky plugin: talks to the core service over a local socket
+- [ ] **Built-in install:** the app installs/updates its Decky plugin if Decky Loader is present (with user consent)
+- [ ] Submit the plugin to the Decky store
+- [ ] **Done when:** games launch from the Steam library and the sidebar panel controls them
+
+### Phase 5 — Sync & transfer (week 12–16)
+- [ ] Cloud saves via rclone: Google Drive, Dropbox, OneDrive; conflict screen (keep newest / keep both)
+- [ ] Syncthing option for Deck ↔ PC
+- [ ] **Wi-Fi transfer:** local web page (QR code on screen) to upload games/BIOS from a phone or PC
+- [ ] USB transfer: plug in a stick → offer to import
+- [ ] **Done when:** play on Deck, continue on a second Deck with the same save
+
+### Phase 6 — Extras that make it great (week 14–20)
+- [ ] RetroAchievements: single login applied to every supported emulator
+- [ ] Netplay setup for RetroArch + Dolphin
+- [ ] Community per-game presets (opt-in download, like ProtonDB for emulator settings)
+- [ ] Optional fast-track updates per emulator (beta channel)
+- [ ] HDR in RetroArch where SteamOS supports it; light-gun / gyro profiles
+- [ ] Preinstalled homebrew pack: shortlist ~10–30 freely licensed games, verify each license
+
+### Phase 7 — Testing & release (week 18–24)
+- [ ] Test matrix: Deck LCD, Deck OLED, docked to TV, Linux desktop (X11 + Wayland)
+- [ ] Compatibility list: top games per system with your own dumps → playable / issues
+- [ ] Performance presets per system (TDP, resolution) checked on hardware
+- [ ] Docs: install, BIOS wizard, FAQ, troubleshooting
+- [ ] Public beta via own Flatpak repo → fix → Flathub submission
+- [ ] **Done when:** 1.0 is on Flathub and installs from Discover
+
+---
+
+## Key risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Switch emulator takedowns | Feature disappears | Keep it an optional component; don't brand around Switch |
+| Xenia doesn't run well under Wine on Deck | No 360 | Phase 1 go/no-go before building UI for it |
+| Flatpak too large | Slow installs | Optional component packs for heavy emulators |
+| Flathub rejects bundled Wine layer | Distribution blocked | Ship 360 support as a separate add-on |
+| Emulator updates break configs | The "no troubleshooting" promise fails | Pinned versions, CI boot tests, rollback |
+| Scope (this is RetroDECK-sized) | Never ships | Ship 1.0 with Phases 0–4, then add the rest |
+
+## Suggested first sprint (next 2 weeks)
+
+1. Phase 0 in full
+2. Flatpak spike with RetroArch + one homebrew game booting in Game Mode
+3. RPCS3 + Xenia + Switch go/no-go tests (Phase 1)
+4. First UI mockups (Phase 3, first task)
