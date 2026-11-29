@@ -55,6 +55,9 @@ def retroarch_settings(layout: Layout, player_order: list[int] | None = None) ->
         # PulseAudio is what the sandbox allows (SteamOS serves it through PipeWire);
         # RetroArch's native PipeWire driver can't connect from inside the Flatpak.
         "audio_driver": "pulse",
+        # Left stick works as the D-pad on consoles that had no stick (NES, SNES, GB...);
+        # games with real analog support (N64, PS1, PSP) still get the stick.
+        **{f"input_player{n}_analog_dpad_mode": "1" for n in range(1, 5)},
         "input_autodetect_enable": "true",   # map controllers with the bundled profiles
         "joypad_autoconfig_dir": os.environ.get("DECKPLAY_AUTOCONFIG_DIR",
                                                 "/app/share/libretro/autoconfig"),

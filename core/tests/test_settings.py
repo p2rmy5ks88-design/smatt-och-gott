@@ -31,3 +31,8 @@ def test_network_commands_off_by_default_and_toggle(tmp_path, monkeypatch, capsy
 
 def test_retroarch_uses_pulse_audio(tmp_path):
     assert configs.retroarch_settings(Layout(tmp_path))["audio_driver"] == "pulse"
+
+
+def test_left_stick_drives_dpad_for_all_players(tmp_path):
+    s = configs.retroarch_settings(Layout(tmp_path))
+    assert all(s[f"input_player{n}_analog_dpad_mode"] == "1" for n in range(1, 5))
