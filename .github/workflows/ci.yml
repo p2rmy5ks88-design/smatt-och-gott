@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [steamdeck-emulator]
+    tags: ["v*"]
   pull_request:
     branches: [steamdeck-emulator]
   workflow_dispatch:
@@ -154,3 +155,38 @@ jobs:
           flatpak install --user -y --noninteractive deckplay.flatpak
       - name: Smoke-test the installed package
         run: bash flatpak/smoke-test.sh
+
+  release:
+    name: Publish release (tags v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [flatpak, decky]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: deckplay-x86_64.flatpak
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: deckplay-decky
+          path: dist
+      - name: Checksums
+        run: |
+          cd dist
+          ls -la
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PRE=""
+          case "$TAG" in *-*) PRE="--prerelease";; esac
+          gh release create "$TAG" dist/* $PRE \
+            --target "$GITHUB_SHA" \
+            --title "DeckPlay $TAG" \
+            --notes-file docs/RELEASE-NOTES.md
