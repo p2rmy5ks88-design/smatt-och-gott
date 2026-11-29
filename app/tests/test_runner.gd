@@ -106,10 +106,31 @@ func run() -> void:
 	await frames()
 	check(main.current == "library", "B goes back to where you came from")
 
+	print("Add & sync")
+	main._unhandled_input(action("tab_next"))
+	await frames(3)
+	check(main.current == "sync", "R1 reaches Add & sync")
+	var sync = main.screens["sync"]
+	check(sync.wifi_button.has_focus(), "Wi-Fi transfer button has focus")
+	await sync.toggle_wifi()
+	check(sync.wifi_label.text.begins_with("http://") and main.core.transfer_running, "Wi-Fi transfer shows the address to open")
+	check(sync.usb_box.get_child_count() == 1, "the USB stick is offered for import")
+	sync.usb_box.get_child(0).pressed.emit()
+	await frames(4)
+	check(main.overlay_title.text == "Import done" and main.overlay_text.text.contains("mixed.chd"), "import reports copied and skipped games")
+	main.overlay_button.pressed.emit()
+	check(sync.cloud_box.get_child_count() == 2, "Google Drive and Dropbox offered when not connected")
+	main.core.fake_overrides["cloud"] = {"ok": false, "error": "Couldn't connect to Google Drive: cancelled"}
+	await sync.cloud_action(["connect", "gdrive"])
+	check(main.overlay.visible and main.overlay_text.text.contains("cancelled"), "a failed sign-in is explained")
+	main.overlay_button.pressed.emit()
+	main.core.fake_overrides.erase("cloud")
+
 	print("Setup")
 	main._unhandled_input(action("tab_next"))
 	await frames()
 	check(main.current == "setup", "R1 again reaches BIOS & firmware")
+	check(not main.core.transfer_running, "leaving the tab stops the Wi-Fi transfer")
 	var setup = main.screens["setup"]
 	await frames()
 	check(setup.rows.get_child_count() == 5, "PS3, Vita, PS2, found PSX and missing Sega CD rows (got %d)" % setup.rows.get_child_count())

@@ -171,6 +171,54 @@ func steam_sync() -> Dictionary:
 	return await run_json_async(["steam-sync"])
 
 
+func import_from(path: String) -> Dictionary:
+	return await run_json_async(["import", path])
+
+
+func cloud(args: Array) -> Dictionary:
+	var full: Array = ["cloud"]
+	full.append_array(args)
+	return await run_json_async(full)
+
+
+var transfer_pid := -1
+var transfer_running := false
+
+
+## Starts the Wi-Fi upload page; returns its address ("" if it didn't start).
+func start_transfer(root: String) -> String:
+	stop_transfer(root)
+	calls.append(["transfer"])
+	if is_fake():
+		transfer_running = true
+		return "http://192.168.1.20:8765/abc123/"
+	transfer_pid = OS.create_process(core_cmd, PackedStringArray(["transfer"]))
+	if transfer_pid <= 0:
+		return ""
+	var state := root.path_join(".transfer.json")
+	for i in 100:  # up to ~5 s for the server to start
+		await get_tree().create_timer(0.05).timeout
+		if FileAccess.file_exists(state):
+			var info = JSON.parse_string(FileAccess.get_file_as_string(state))
+			if typeof(info) == TYPE_DICTIONARY and int(info.get("pid", -1)) == transfer_pid:
+				transfer_running = true
+				return str(info.get("url", ""))
+	return ""
+
+
+func stop_transfer(root: String) -> void:
+	transfer_running = false
+	if transfer_pid > 0:
+		OS.kill(transfer_pid)
+		transfer_pid = -1
+		DirAccess.remove_absolute(root.path_join(".transfer.json"))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and transfer_pid > 0:
+		OS.kill(transfer_pid)
+
+
 func selftest() -> Dictionary:
 	return await run_json_async(["selftest"])
 

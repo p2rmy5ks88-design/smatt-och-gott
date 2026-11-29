@@ -128,10 +128,10 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [ ] **Done when:** games launch from the Steam library and the sidebar panel controls them
 
 ### Phase 5 — Sync & transfer (week 12–16)
-- [ ] Cloud saves via rclone: Google Drive, Dropbox, OneDrive; conflict screen (keep newest / keep both)
-- [ ] Syncthing option for Deck ↔ PC
-- [ ] **Wi-Fi transfer:** local web page (QR code on screen) to upload games/BIOS from a phone or PC
-- [ ] USB transfer: plug in a stick → offer to import
+- [x] Cloud saves via rclone 1.76 (bundled): Google Drive, Dropbox or any folder; newest copy wins, backup before every sync (incl. PS3 saves). OneDrive later
+- [ ] Syncthing option for Deck ↔ PC (the "folder" option covers a synced or network folder for now)
+- [x] **Wi-Fi transfer:** upload page with a random code in the address; only to roms/bios; never overwrites; stops when you leave the tab. QR code to do
+- [x] USB / SD import: sorts games by console, copies PS3 folders and .cue tracks, skips shared file types, never overwrites
 - [ ] **Done when:** play on Deck, continue on a second Deck with the same save
 
 ### Phase 6 — Extras that make it great (week 14–20)

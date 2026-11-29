@@ -37,6 +37,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e ".[dev]"
+      - name: Install rclone (for the cloud-save tests)
+        run: |
+          curl -sSL -o /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v1.76.0/rclone-v1.76.0-linux-amd64.zip
+          echo "b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7  /tmp/rclone.zip" | sha256sum -c
+          unzip -j /tmp/rclone.zip '*/rclone' -d /tmp/rclone && sudo install -m755 /tmp/rclone/rclone /usr/local/bin/rclone
       - run: python -m pytest -v
 
   decky:

@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 from . import __version__
@@ -28,10 +29,13 @@ from .backup import backup_if_new_version, create_backup, list_backups, restore_
 from .controllers import is_docked, list_joysticks, player_order
 from .download import DownloadError, download_firmware
 from . import rollback as rollback_mod
+from .importer import import_games
 from .launch import Launcher
 from .selftest import as_dict as selftest_dict, run_selftest
 from . import settings as user_settings
+from . import cloud
 from . import steam
+from . import transfer
 from .library import library_dict, list_games, record_play
 from .paths import Layout, find_removable_storage
 
@@ -256,6 +260,55 @@ def cmd_settings(args, layout: Layout) -> int:
     return 0
 
 
+def cmd_import(args, layout: Layout) -> int:
+    report = import_games(args.path, layout).as_dict()
+    text = f"Copied {report['copied']} game(s): " + ", ".join(
+        f"{SYSTEM_NAMES.get(k, k)} {v}" for k, v in report["per_system"].items())
+    if report["already_there"]:
+        text += f"\n{report['already_there']} already in DeckPlay"
+    if report["skipped_ambiguous"]:
+        text += "\nNot sure which console (put these in the right roms folder yourself):\n  " + \
+            "\n  ".join(report["skipped_ambiguous"])
+    _out(args, report, text)
+    return 0
+
+
+def cmd_transfer(args, layout: Layout) -> int:
+    import signal
+    server, info = transfer.start(layout, port=args.port)
+    signal.signal(signal.SIGTERM, lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
+    _out(args, {"ok": True, **info}, f"Open this on your phone or PC: {info['url']}\nCtrl+C to stop.")
+    sys.stdout.flush()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        transfer.stop(server, layout)
+    return 0
+
+
+def cmd_cloud(args, layout: Layout) -> int:
+    if args.action == "status":
+        r = cloud.status(layout)
+        text = (f"Connected ({r['provider']})" if r["connected"] else "Not connected") + \
+            (f", last sync {time.strftime('%Y-%m-%d %H:%M', time.localtime(r['last_sync']))}"
+             if r.get("last_sync") else "")
+    elif args.action == "connect":
+        if not args.provider:
+            raise ValueError("Which one? " + ", ".join(cloud.PROVIDERS))
+        r = cloud.connect(layout, args.provider, args.folder)
+        text = "Connected." if r["ok"] else r["error"]
+    elif args.action == "disconnect":
+        r = cloud.disconnect(layout)
+        text = "Disconnected." if r["ok"] else r["error"]
+    else:
+        r = cloud.sync(layout, extras=configs.extra_save_dirs())
+        text = "Saves synced." if r["ok"] else r["error"]
+    _out(args, r, text)
+    return 0 if r.get("ok") else 1
+
+
 def cmd_library(args, layout: Layout) -> int:
     data = library_dict(layout)
     lines = [f"{g['system']:>8}  {g['title']}" for g in data["games"]]
@@ -293,6 +346,14 @@ def main(argv: list[str] | None = None) -> int:
     st = sub.add_parser("settings", help="show or change a setting")
     st.add_argument("key", nargs="?")
     st.add_argument("value", nargs="?")
+    im = sub.add_parser("import", help="copy games from a USB stick or folder into DeckPlay")
+    im.add_argument("path")
+    tr = sub.add_parser("transfer", help="Wi-Fi upload page for games and BIOS files")
+    tr.add_argument("--port", type=int, default=8765)
+    cl = sub.add_parser("cloud", help="cloud saves: status | connect PROVIDER [--folder F] | sync | disconnect")
+    cl.add_argument("action", choices=["status", "connect", "sync", "disconnect"])
+    cl.add_argument("provider", nargs="?")
+    cl.add_argument("--folder")
     sub.add_parser("selftest", help="check that emulators and cores work on this machine")
     sub.add_parser("status", help="folders, firmware and first-run state for the UI")
     sub.add_parser("setup-done", help="mark the first-run setup as finished")
@@ -331,7 +392,8 @@ def main(argv: list[str] | None = None) -> int:
                 "rollback": cmd_rollback, "library": cmd_library,
                 "status": cmd_status, "setup-done": cmd_setup_done,
                 "selftest": cmd_selftest, "steam-sync": cmd_steam_sync,
-                "settings": cmd_settings}
+                "settings": cmd_settings, "import": cmd_import,
+                "transfer": cmd_transfer, "cloud": cmd_cloud}
     try:
         if args.cmd in ("init", "launch", "configure"):
             backup_if_new_version(layout, __version__, extras=configs.extra_save_dirs())

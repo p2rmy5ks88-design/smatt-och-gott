@@ -8,9 +8,10 @@ const HomeScreen = preload("res://scripts/screens/home.gd")
 const LibraryScreen = preload("res://scripts/screens/library.gd")
 const GameScreen = preload("res://scripts/screens/game.gd")
 const SetupScreen = preload("res://scripts/screens/setup.gd")
+const SyncScreen = preload("res://scripts/screens/sync.gd")
 
-const TABS := ["home", "library", "setup"]
-const TAB_LABELS := {"home": "Home", "library": "Library", "setup": "BIOS & firmware"}
+const TABS := ["home", "library", "sync", "setup"]
+const TAB_LABELS := {"home": "Home", "library": "Library", "sync": "Add & sync", "setup": "BIOS & firmware"}
 
 var accent := Style.DEFAULT_ACCENT
 var core: Node
@@ -60,6 +61,8 @@ func _ready() -> void:
 	_add_screen("library", LibraryScreen.new())
 	_add_screen("game", GameScreen.new())
 	_add_screen("setup", SetupScreen.new())
+	_add_screen("sync", SyncScreen.new())
+	screens["sync"].message.connect(func(t: String, x: String) -> void: _show_message(t, x))
 	screens["home"].open_game.connect(open_game)
 	screens["home"].play_game.connect(func(g: Dictionary) -> void:
 		open_game(g)
@@ -208,6 +211,8 @@ func _add_screen(id: String, screen: Control) -> void:
 
 
 func show_screen(id: String) -> void:
+	if current == "sync" and id != "sync":
+		screens["sync"].leaving()  # never leave the upload page running in the background
 	if current != "" and current != "game":
 		previous = current
 	current = id

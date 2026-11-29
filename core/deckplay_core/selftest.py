@@ -68,7 +68,7 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
         return checks
 
     # Emulators and data that ship in the package
-    for exe in ("retroarch", "rpcs3", "pcsx2-qt"):
+    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "rclone"):
         path = which(exe)
         checks.append(Check(f"{exe} installed", path is not None, path or "not found"))
     core = Path(libretro_dir) / "fceumm_libretro.so"
