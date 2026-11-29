@@ -82,7 +82,8 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 - [x] Write `CONTRIBUTING.md` including the legal ground rules above
 - [x] Flatpak builds in CI (first run passed, artifact: deckplay-x86_64.flatpak)
 - [x] Launcher packaged in the Flatpak: exported Godot player, app icon, menu entry, app details (`flatpak/README.md`)
-- [ ] Install the CI Flatpak on a real Deck, open DeckPlay, add it to Steam for Game Mode
+- [x] CI installs the built package and runs `flatpak/smoke-test.sh`: self-test (RetroArch boots a test NES program, controller profiles, RPCS3 libraries) + launcher start
+- [ ] Install the CI Flatpak on a real Deck, open DeckPlay, add it to Steam for Game Mode (guide: `docs/INSTALL-ON-DECK.md`)
 - [ ] **Done when:** an empty Flatpak builds in CI and installs on a Deck
 
 ### Phase 1 — Packaging spike: prove the hard systems (week 2–4)

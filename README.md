@@ -7,5 +7,7 @@ This branch (`steamdeck-emulator`) is separate from `main`, which hosts the Litt
 
 See **[PLAN.md](PLAN.md)** for the full build plan and task list.
 
+**Try it on a Steam Deck:** [docs/INSTALL-ON-DECK.md](docs/INSTALL-ON-DECK.md)
+
 > No BIOS files, firmware, keys or commercial games are included or accepted in this repo.
 > Users import their own dumps through the in-app wizard.
