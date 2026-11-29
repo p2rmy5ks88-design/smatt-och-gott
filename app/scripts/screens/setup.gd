@@ -103,6 +103,8 @@ func scan() -> void:
 		var ok := bool(fw.get(entry[0], false))
 		_row(entry[1], "Firmware installed" if ok else "Firmware not installed yet", ok,
 			"" if ok else "Download from Sony", entry[2])
+	var ps2_ok := bool(st.get("ps2_bios", false))
+	_row("PlayStation 2", "BIOS found" if ps2_ok else "Copy your PS2 BIOS (.bin) into ~/DeckPlay/bios/ps2", ps2_ok, "", [])
 	for s in found:
 		var files: Array = []
 		for item in found[s]:

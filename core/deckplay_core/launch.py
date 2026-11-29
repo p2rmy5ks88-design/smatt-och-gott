@@ -93,11 +93,23 @@ class Launcher:
         for a in args:
             if a.endswith("_libretro.so") and not Path(a).exists():
                 plan.problems.append(f"Missing RetroArch core: {Path(a).name}")
+        need = cfg.get("needs_bios")
+        if need == "hash" and not self._has_known_bios(system):
+            plan.problems.append(f"The {system.upper()} BIOS is missing. Copy the BIOS from your "
+                                 "console to ~/DeckPlay/bios (or a USB stick) and run Scan again.")
+        elif need == "folder" and not any((self.layout.bios / system).glob("*.[bB][iI][nN]")):
+            plan.problems.append(f"No {system.upper()} BIOS found. Copy the BIOS file from your "
+                                 f"console into ~/DeckPlay/bios/{system}/.")
         fw = cfg.get("needs_firmware")
         if fw and not any((self.layout.firmware / fw).glob("*.PUP")):
             plan.problems.append(f"{system.upper()} firmware isn't installed. "
                                  "Run the setup step to download it from Sony.")
         return plan
+
+    def _has_known_bios(self, system: str) -> bool:
+        from .bios import BiosDB
+        names = {e["file"] for e in BiosDB.load().entries if e["system"] == system}
+        return any((self.layout.bios / n).is_file() for n in names)
 
     @staticmethod
     def run(plan: LaunchPlan) -> int:

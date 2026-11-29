@@ -101,7 +101,7 @@ func run() -> void:
 	check(main.current == "setup", "R1 again reaches BIOS & firmware")
 	var setup = main.screens["setup"]
 	await frames()
-	check(setup.rows.get_child_count() == 4, "PS3, Vita, found PSX and missing Sega CD rows (got %d)" % setup.rows.get_child_count())
+	check(setup.rows.get_child_count() == 5, "PS3, Vita, PS2, found PSX and missing Sega CD rows (got %d)" % setup.rows.get_child_count())
 	check(setup.summary.text.begins_with("Checked 1204 files"), "summary counts both folders (%s)" % setup.summary.text)
 	await frames(3)
 	var calls_before: int = main.core.calls.size()

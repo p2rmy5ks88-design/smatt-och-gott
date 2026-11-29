@@ -234,3 +234,52 @@ def test_backup_includes_ps3_saves(tmp_path):
     assert (ps3 / "BLUS00001" / "SAVE.DAT").read_bytes() == b"ps3 progress"
     with pytest.raises(ValueError):           # unknown extra folder in archive = rejected
         restore_backup(layout, backup, extras={})
+
+
+# --- PS2 / PCSX2 and BIOS checks at launch ---------------------------------
+
+def test_set_ini_key():
+    text = "[UI]\nSetupWizardIncomplete = true\nTheme = dark\n\n[Folders]\nBios = /old\n"
+    out = configs.set_ini_key(text, "UI", "SetupWizardIncomplete", "false")
+    out = configs.set_ini_key(out, "Folders", "Bios", "/new")
+    out = configs.set_ini_key(out, "UI", "ConfirmShutdown", "false")
+    out = configs.set_ini_key(out, "Pad1", "Cross", "SDL-0/A")
+    assert "SetupWizardIncomplete = false" in out and "Theme = dark" in out
+    assert "Bios = /new" in out and out.endswith("[Pad1]\nCross = SDL-0/A\n")
+    lines = out.splitlines()
+    assert lines.index("ConfirmShutdown = false") < lines.index("[Folders]")
+
+
+def test_write_pcsx2(tmp_path):
+    layout = Layout(tmp_path / "home")
+    ini = tmp_path / "PCSX2.ini"
+    configs.write_pcsx2(layout, ini)
+    text = ini.read_text()
+    assert "SetupWizardIncomplete = false" in text
+    assert f"Bios = {layout.bios / 'ps2'}" in text and "Cross = SDL-0/A" in text
+    assert "BIOS =" not in text                       # no BIOS yet: nothing picked
+    (layout.bios / "ps2" / "SCPH-70012.bin").write_bytes(b"x")
+    configs.write_pcsx2(layout, ini)
+    assert "BIOS = SCPH-70012.bin" in ini.read_text()
+    assert "ShutdownVM = SDL-0/Back & SDL-0/Start" in ini.read_text()
+
+
+def test_launch_checks_bios(tmp_path, monkeypatch):
+    layout = Layout(tmp_path / "home")
+    layout.create()
+    cores = tmp_path / "cores"
+    cores.mkdir()
+    (cores / "mednafen_psx_libretro.so").write_bytes(b"")
+    monkeypatch.setenv("DECKPLAY_LIBRETRO_DIR", str(cores))
+    launcher = Launcher.load(layout, which=lambda n: "/app/bin/" + n)
+    psx = layout.roms / "psx" / "game.cue"
+    psx.write_text("FILE")
+    assert any("PSX BIOS is missing" in p for p in launcher.plan(psx).problems)
+    (layout.bios / "scph5502.bin").write_bytes(b"x")
+    assert launcher.plan(psx).ok
+    ps2 = layout.roms / "ps2" / "game.iso"
+    ps2.write_bytes(b"")
+    assert any("No PS2 BIOS" in p for p in launcher.plan(ps2).problems)
+    (layout.bios / "ps2").mkdir()
+    (layout.bios / "ps2" / "bios.BIN").write_bytes(b"x")
+    assert launcher.plan(ps2).ok

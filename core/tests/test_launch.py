@@ -31,7 +31,8 @@ def test_folder_decides_system_over_extension(tmp_path, monkeypatch):
     game.parent.mkdir(parents=True)
     game.write_bytes(b"")
     assert launcher.guess_system(game) == "ps3"
-    assert launcher.guess_system(tmp_path / "game.iso") is None  # ambiguous: ps2/gc/360
+    assert launcher.guess_system(tmp_path / "game.chd") is None  # ambiguous: ps2/segacd
+    assert launcher.guess_system(tmp_path / "game.iso") == "ps2"
 
 
 def test_ps3_without_firmware_explains_what_to_do(tmp_path, monkeypatch):

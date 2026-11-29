@@ -68,7 +68,7 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
         return checks
 
     # Emulators and data that ship in the package
-    for exe in ("retroarch", "rpcs3"):
+    for exe in ("retroarch", "rpcs3", "pcsx2-qt"):
         path = which(exe)
         checks.append(Check(f"{exe} installed", path is not None, path or "not found"))
     core = Path(libretro_dir) / "fceumm_libretro.so"
@@ -94,36 +94,67 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
                             "ran 120 frames" if code == 0 else f"exit {code}: {out[-300:]}"))
         shutil.rmtree(work, ignore_errors=True)
 
-    # RPCS3: with a screen (the Deck), really start it; without one (CI), RPCS3 can't
-    # open at all, so check instead that every library it needs is in the package.
-    if which("rpcs3"):
-        if has_display():
-            code, out = _run(["rpcs3", "--version"], run=run)
+    # Every RetroArch core DeckPlay ships: file present, all its libraries present
+    for so in packaged_cores():
+        path = Path(libretro_dir) / so
+        if not path.is_file():
+            checks.append(Check(f"Core {so}", False, f"{path} missing"))
+            continue
+        checks.append(library_check(f"Core {so}", path, None, run))
+
+    # Standalone emulators unpacked from their official builds
+    for exe, folder, binary, probe in STANDALONE:
+        if not which(exe):
+            continue
+        appdir = Path(os.environ.get(f"DECKPLAY_{exe.upper().replace('-', '_')}_DIR", folder))
+        checks.append(library_check(f"{exe} libraries", appdir / "usr" / "bin" / binary,
+                                    appdir / "usr" / "lib", run))
+        if has_display():  # on the Deck: really start it
+            code, out = _run([exe, probe], run=run)
             first = next((line for line in out.splitlines() if line.strip()), "")
-            checks.append(Check("RPCS3 starts", code == 0,
+            checks.append(Check(f"{exe} starts", code == 0,
                                 first[:120] if code == 0 else f"exit {code}: {out[-300:]}"))
-        else:
-            checks.append(rpcs3_libraries_check(run))
     return checks
+
+
+# (command, install folder, binary inside it, harmless argument that exits at once)
+STANDALONE = [
+    ("rpcs3", "/app/rpcs3", "rpcs3", "--version"),
+    ("pcsx2-qt", "/app/pcsx2", "pcsx2-qt", "-help"),
+]
+LOADER = "/lib64/ld-linux-x86-64.so.2"
+
+
+def packaged_cores() -> list[str]:
+    import json
+    from importlib import resources
+    data = json.loads(resources.files("deckplay_core").joinpath("data/emulators.json").read_text())
+    cores = []
+    for cfg in data["systems"].values():
+        if cfg.get("packaged") and cfg["emulator"] == "retroarch":
+            so = next(a for a in cfg["args"] if a.endswith("_libretro.so")).split("/")[-1]
+            if so not in cores:
+                cores.append(so)
+    return cores
 
 
 def has_display() -> bool:
     return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
-def rpcs3_libraries_check(run=subprocess.run) -> Check:
-    appdir = Path(os.environ.get("DECKPLAY_RPCS3_DIR", "/app/rpcs3"))
-    binary = appdir / "usr" / "bin" / "rpcs3"
-    loader = "/lib64/ld-linux-x86-64.so.2"
+def library_check(name: str, binary: Path, libdir: Path | None, run=subprocess.run) -> Check:
+    """Ask the system loader which libraries `binary` needs and whether all are found."""
     if not binary.is_file():
-        return Check("RPCS3 libraries present", False, f"{binary} missing")
-    libpath = f"{appdir / 'usr' / 'lib'}:{os.environ.get('LD_LIBRARY_PATH', '')}"
-    code, out = _run([loader, "--list", str(binary)], env={"LD_LIBRARY_PATH": libpath}, run=run)
+        return Check(name, False, f"{binary} missing")
+    env = {}
+    if libdir is not None:
+        env["LD_LIBRARY_PATH"] = f"{libdir}:{os.environ.get('LD_LIBRARY_PATH', '')}"
+    code, out = _run([LOADER, "--list", str(binary)], env=env, run=run)
     missing = [line.split()[0] for line in out.splitlines() if "not found" in line]
     ok = code == 0 and not missing
-    detail = "all libraries found (no screen here, so not started)" if ok else \
+    detail = "all libraries found" if ok else \
         (f"missing: {', '.join(missing)}" if missing else f"exit {code}: {out[-300:]}")
-    return Check("RPCS3 libraries present", ok, detail)
+    return Check(name, ok, detail)
 
 
 def as_dict(checks: list[Check]) -> dict:

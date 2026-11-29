@@ -184,6 +184,98 @@ def write_rpcs3(layout: Layout, folder: Path | None = None) -> Path:
     return cfg
 
 
+# --- INI files (PCSX2) ---------------------------------------------------------
+
+def set_ini_key(text: str, section: str, key: str, value: str) -> str:
+    """Set `key = value` inside `[section]`, keeping every other line as it was."""
+    lines = text.splitlines()
+    header = f"[{section}]"
+    start = next((i for i, l in enumerate(lines) if l.strip() == header), None)
+    if start is None:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines += [header, f"{key} = {value}"]
+        return "\n".join(lines) + "\n"
+    end = start + 1
+    while end < len(lines) and not lines[end].strip().startswith("["):
+        end += 1
+    for i in range(start + 1, end):
+        if lines[i].split("=", 1)[0].strip() == key and "=" in lines[i]:
+            lines[i] = f"{key} = {value}"
+            return "\n".join(lines) + "\n"
+    insert = end
+    while insert > start + 1 and not lines[insert - 1].strip():
+        insert -= 1
+    lines.insert(insert, f"{key} = {value}")
+    return "\n".join(lines) + "\n"
+
+
+def pcsx2_ini_path() -> Path:
+    return config_home() / "PCSX2" / "inis" / "PCSX2.ini"
+
+
+# Deck / Xbox-style pad -> PS2 DualShock 2 (PCSX2's SDL binding names).
+PCSX2_PAD = {
+    "Type": "DualShock2",
+    "Up": "SDL-0/DPadUp", "Right": "SDL-0/DPadRight", "Down": "SDL-0/DPadDown",
+    "Left": "SDL-0/DPadLeft", "Triangle": "SDL-0/Y", "Circle": "SDL-0/B",
+    "Cross": "SDL-0/A", "Square": "SDL-0/X", "Select": "SDL-0/Back", "Start": "SDL-0/Start",
+    "L1": "SDL-0/LeftShoulder", "R1": "SDL-0/RightShoulder",
+    "L2": "SDL-0/+LeftTrigger", "R2": "SDL-0/+RightTrigger",
+    "L3": "SDL-0/LeftStick", "R3": "SDL-0/RightStick",
+    "LUp": "SDL-0/-LeftY", "LRight": "SDL-0/+LeftX", "LDown": "SDL-0/+LeftY",
+    "LLeft": "SDL-0/-LeftX", "RUp": "SDL-0/-RightY", "RRight": "SDL-0/+RightX",
+    "RDown": "SDL-0/+RightY", "RLeft": "SDL-0/-RightX",
+    "SmallMotor": "SDL-0/SmallMotor", "LargeMotor": "SDL-0/LargeMotor",
+}
+
+# Same Select-based scheme as everywhere else (names from PCSX2's hotkey list; verify on a Deck).
+PCSX2_HOTKEYS = {
+    "SaveStateToSlot": "SDL-0/Back & SDL-0/RightShoulder",
+    "LoadStateFromSlot": "SDL-0/Back & SDL-0/LeftShoulder",
+    "OpenPauseMenu": "SDL-0/Back & SDL-0/X",
+    "ToggleTurbo": "SDL-0/Back & SDL-0/Y",
+    "Screenshot": "SDL-0/Back & SDL-0/B",
+    "ShutdownVM": "SDL-0/Back & SDL-0/Start",
+}
+
+
+def pcsx2_bios_dir(layout: Layout) -> Path:
+    return layout.bios / "ps2"
+
+
+def write_pcsx2(layout: Layout, path: Path | None = None) -> Path:
+    path = path or pcsx2_ini_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    bios = pcsx2_bios_dir(layout)
+    bios.mkdir(parents=True, exist_ok=True)
+    saves = layout.saves / "ps2"
+    states = layout.states / "ps2"
+    for d in (saves, states):
+        d.mkdir(parents=True, exist_ok=True)
+    text = path.read_text() if path.exists() else ""
+    settings = [
+        ("UI", "SetupWizardIncomplete", "false"),    # DeckPlay does the setup
+        ("UI", "ConfirmShutdown", "false"),
+        ("UI", "StartFullscreen", "true"),
+        ("Folders", "Bios", str(bios)),
+        ("Folders", "MemoryCards", str(saves)),
+        ("Folders", "Savestates", str(states)),
+        ("Folders", "Snapshots", str(layout.screenshots)),
+        ("InputSources", "SDL", "true"),
+    ]
+    # Any PS2 BIOS file the user put in bios/ps2 (there are many versions; first one wins)
+    found = sorted(p.name for p in bios.iterdir() if p.is_file() and p.suffix.lower() == ".bin")
+    if found:
+        settings.append(("Filenames", "BIOS", found[0]))
+    settings += [("Pad1", k, v) for k, v in PCSX2_PAD.items()]
+    settings += [("Hotkeys", k, v) for k, v in PCSX2_HOTKEYS.items()]
+    for section, key, value in settings:
+        text = set_ini_key(text, section, key, value)
+    _atomic_write(path, text)
+    return path
+
+
 def extra_save_dirs() -> dict[str, Path]:
     """Emulator save folders outside ~/DeckPlay that backups must include."""
     return {"ps3-savedata": rpcs3_dir() / "dev_hdd0" / "home" / "00000001" / "savedata"}

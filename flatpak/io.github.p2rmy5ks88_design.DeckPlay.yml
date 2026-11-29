@@ -1,5 +1,6 @@
 # DeckPlay Flatpak.
-# Launcher (Godot) + core service + RetroArch (with NES core) + RPCS3 (PS3).
+# Launcher (Godot) + core service + RetroArch with cores (NES, SNES, GB/GBC, GBA,
+# Mega Drive/Sega CD, N64, PS1) + PCSX2 (PS2) + RPCS3 (PS3).
 # Build the launcher first: see flatpak/README.md (CI does this automatically).
 # Every emulator source is pinned to an exact commit or checksum.
 app-id: io.github.p2rmy5ks88_design.DeckPlay
@@ -60,6 +61,92 @@ modules:
       - type: git
         url: https://github.com/libretro/libretro-fceumm.git
         commit: fb919fb6fa881aaa6279b765d480220579e5c606
+
+  - name: libretro-snes9x   # SNES (license: non-commercial use, see docs/LICENSES.md)
+    buildsystem: simple
+    build-commands:
+      - make -C libretro -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm644 libretro/snes9x_libretro.so /app/lib/libretro/snes9x_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/snes9x.git
+        commit: 204ea1c0b851f960cbf223075eb1c25641cb483c
+
+  - name: libretro-gambatte   # Game Boy / Game Boy Color (GPL-2.0)
+    buildsystem: simple
+    build-commands:
+      - make -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm644 gambatte_libretro.so /app/lib/libretro/gambatte_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/gambatte-libretro.git
+        commit: b14881d382d251c75dcf465ccc9e0f1e1bb39ca9
+
+  - name: libretro-mgba   # Game Boy Advance (MPL-2.0)
+    buildsystem: simple
+    build-commands:
+      - >-
+        cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_LIBRETRO=ON -DBUILD_QT=OFF
+        -DBUILD_SDL=OFF -DUSE_DISCORD_RPC=OFF -DBUILD_SHARED=OFF -DBUILD_STATIC=OFF
+        -DSKIP_LIBRARY=ON -DUSE_FFMPEG=OFF -DUSE_ZLIB=OFF -DUSE_PNG=OFF -DUSE_LIBZIP=OFF
+        -DUSE_SQLITE3=OFF -DUSE_ELF=OFF -DUSE_LZMA=OFF -DUSE_EPOXY=OFF
+      - cmake --build build -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm644 build/mgba_libretro.so /app/lib/libretro/mgba_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/mgba.git
+        commit: 7a12d6d4b9acb14c0ae62c9166b6a2f3d08007f6
+
+  - name: libretro-genesis-plus-gx   # Mega Drive / Genesis, Master System, Game Gear, Sega CD (non-commercial)
+    buildsystem: simple
+    build-commands:
+      - make -f Makefile.libretro -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm644 genesis_plus_gx_libretro.so /app/lib/libretro/genesis_plus_gx_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/Genesis-Plus-GX.git
+        commit: 51348f65738b0c75f4b8b4488fbc67645e3769af
+
+  - name: libretro-beetle-psx   # PlayStation (GPL-2.0), software renderer
+    buildsystem: simple
+    build-commands:
+      - make -j${FLATPAK_BUILDER_N_JOBS} HAVE_HW=0
+      - install -Dm644 mednafen_psx_libretro.so /app/lib/libretro/mednafen_psx_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/beetle-psx-libretro.git
+        commit: b76bfc5f3ea1e4894aa4dda5682cb3326d977921
+
+  - name: libretro-mupen64plus-next   # Nintendo 64 (GPL-2.0)
+    only-arches: [x86_64]
+    buildsystem: simple
+    build-commands:
+      - make -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm644 mupen64plus_next_libretro.so /app/lib/libretro/mupen64plus_next_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/mupen64plus-libretro-nx.git
+        commit: 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+
+  # --- PCSX2: PS2. Official Linux build, unpacked from its AppImage ------------
+  - name: pcsx2
+    only-arches: [x86_64]
+    buildsystem: simple
+    build-commands:
+      - chmod +x pcsx2.AppImage
+      - ./pcsx2.AppImage --appimage-extract > /dev/null
+      - mkdir -p /app/pcsx2
+      - cp -a squashfs-root/. /app/pcsx2/
+      - install -Dm755 pcsx2.sh /app/bin/pcsx2-qt
+    sources:
+      - type: file
+        url: https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage
+        sha256: 0c46bb6a88aa2782b10853a7b07cf3387ba99cbef2b966372cd2315b8571abea
+        dest-filename: pcsx2.AppImage
+      - type: script
+        dest-filename: pcsx2.sh
+        commands:
+          - exec /app/pcsx2/AppRun "$@"
 
   # --- RPCS3: PS3. Official Linux build, unpacked from its AppImage -----------
   - name: rpcs3

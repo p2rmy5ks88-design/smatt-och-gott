@@ -149,7 +149,9 @@ def _apply_configs(layout: Layout) -> dict:
     order = player_order(list_joysticks(), is_docked())
     path = configs.write_retroarch(layout, player_order=order)
     rpcs3 = configs.write_rpcs3(layout)
-    return {"retroarch_cfg": str(path), "rpcs3_cfg": str(rpcs3), "player_order": order}
+    pcsx2 = configs.write_pcsx2(layout)
+    return {"retroarch_cfg": str(path), "rpcs3_cfg": str(rpcs3), "pcsx2_ini": str(pcsx2),
+            "player_order": order}
 
 
 def cmd_configure(args, layout: Layout) -> int:
@@ -189,8 +191,10 @@ def cmd_restore(args, layout: Layout) -> int:
 
 def cmd_status(args, layout: Layout) -> int:
     firmware = {s: any((layout.firmware / s).glob("*.PUP")) for s in ("ps3", "psvita")}
+    ps2 = layout.bios / "ps2"
     data = {"root": str(layout.root), "roms": str(layout.roms), "bios": str(layout.bios),
-            "firmware": firmware, "storage": [str(d) for d in find_removable_storage()],
+            "firmware": firmware,
+            "ps2_bios": ps2.is_dir() and any(p.suffix.lower() == ".bin" for p in ps2.iterdir()), "storage": [str(d) for d in find_removable_storage()],
             "setup_done": (layout.root / ".setup-done").exists()}
     _out(args, data, "\n".join(f"{k}: {v}" for k, v in data.items()))
     return 0
@@ -229,7 +233,7 @@ def cmd_launch(args, layout: Layout) -> int:
         return 0 if plan.ok else 3
     for note in plan.notes:
         print(note, file=sys.stderr)
-    if plan.command[0] in ("retroarch", "rpcs3") and not args.safe:
+    if plan.command[0] in ("retroarch", "rpcs3", "pcsx2-qt") and not args.safe:
         _apply_configs(layout)  # picks up a controller plugged in since last time
     record_play(layout, args.rom)
     return Launcher.run(plan)
