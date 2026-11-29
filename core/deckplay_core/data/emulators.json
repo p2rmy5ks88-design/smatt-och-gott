@@ -1,19 +1,243 @@
 {
   "_comment": "How each system is launched. {libretro} = folder with RetroArch cores, {rom} = game path. 'packaged' = shipped in the Flatpak. needs_bios: 'hash' = a recognised BIOS from known_bios.json, 'folder' = any .bin in bios/<system>.",
   "systems": {
-    "nes":     {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/fceumm_libretro.so", "{rom}"], "extensions": [".nes", ".fds", ".unf"]},
-    "snes":    {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/snes9x_libretro.so", "{rom}"], "extensions": [".sfc", ".smc"]},
-    "gb":      {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/gambatte_libretro.so", "{rom}"], "extensions": [".gb"]},
-    "gbc":     {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/gambatte_libretro.so", "{rom}"], "extensions": [".gbc"]},
-    "gba":     {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/mgba_libretro.so", "{rom}"], "extensions": [".gba"]},
-    "genesis": {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/genesis_plus_gx_libretro.so", "{rom}"], "extensions": [".md", ".gen", ".smd", ".sms", ".gg"]},
-    "segacd":  {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/genesis_plus_gx_libretro.so", "{rom}"], "extensions": [".chd"], "needs_bios": "hash"},
-    "n64":     {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/mupen64plus_next_libretro.so", "{rom}"], "extensions": [".n64", ".z64", ".v64"]},
-    "psx":     {"emulator": "retroarch", "packaged": true,  "args": ["-L", "{libretro}/mednafen_psx_libretro.so", "{rom}"], "extensions": [".cue", ".m3u", ".pbp", ".ccd"], "needs_bios": "hash"},
-    "ps2":     {"emulator": "pcsx2-qt", "packaged": true,  "args": ["-batch", "-nogui", "-fullscreen", "--", "{rom}"], "extensions": [".iso", ".chd", ".cso"], "needs_bios": "folder"},
-    "ps3":     {"emulator": "rpcs3", "packaged": true,  "args": ["--no-gui", "{rom}"], "extensions": [".bin", ".self", ".elf", ""], "needs_firmware": "ps3"},
-    "gc":      {"emulator": "dolphin-emu", "packaged": false, "args": ["-b", "-e", "{rom}"], "extensions": [".rvz", ".gcm", ".gcz"]},
-    "xbox360": {"emulator": "xenia", "packaged": false, "args": ["{rom}"], "extensions": [".xex"], "status": "go/no-go pending"},
-    "switch":  {"emulator": "switch-emu", "packaged": false, "args": ["{rom}"], "extensions": [".nsp", ".xci", ".nro"], "status": "go/no-go pending", "needs_keys": true}
+    "nes": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/fceumm_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".nes",
+        ".fds",
+        ".unf"
+      ]
+    },
+    "snes": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/snes9x_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".sfc",
+        ".smc"
+      ]
+    },
+    "gb": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/gambatte_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".gb"
+      ]
+    },
+    "gbc": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/gambatte_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".gbc"
+      ]
+    },
+    "gba": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/mgba_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".gba"
+      ]
+    },
+    "nds": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/desmume_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".nds"
+      ]
+    },
+    "genesis": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/genesis_plus_gx_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".md",
+        ".gen",
+        ".smd",
+        ".sms",
+        ".gg"
+      ]
+    },
+    "segacd": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/genesis_plus_gx_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".chd"
+      ],
+      "needs_bios": "hash"
+    },
+    "n64": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/mupen64plus_next_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".n64",
+        ".z64",
+        ".v64"
+      ]
+    },
+    "gc": {
+      "emulator": "dolphin-emu-nogui",
+      "packaged": true,
+      "args": [
+        "-p",
+        "x11",
+        "-e",
+        "{rom}"
+      ],
+      "extensions": [
+        ".rvz",
+        ".gcm",
+        ".gcz",
+        ".ciso",
+        ".iso"
+      ]
+    },
+    "wii": {
+      "emulator": "dolphin-emu-nogui",
+      "packaged": true,
+      "args": [
+        "-p",
+        "x11",
+        "-e",
+        "{rom}"
+      ],
+      "extensions": [
+        ".wbfs",
+        ".rvz",
+        ".iso",
+        ".wad"
+      ]
+    },
+    "psx": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/mednafen_psx_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".cue",
+        ".m3u",
+        ".pbp",
+        ".ccd"
+      ],
+      "needs_bios": "hash"
+    },
+    "ps2": {
+      "emulator": "pcsx2-qt",
+      "packaged": true,
+      "args": [
+        "-batch",
+        "-nogui",
+        "-fullscreen",
+        "--",
+        "{rom}"
+      ],
+      "extensions": [
+        ".iso",
+        ".chd",
+        ".cso"
+      ],
+      "needs_bios": "folder"
+    },
+    "psp": {
+      "emulator": "retroarch",
+      "packaged": true,
+      "args": [
+        "-L",
+        "{libretro}/ppsspp_libretro.so",
+        "{rom}"
+      ],
+      "extensions": [
+        ".cso",
+        ".pbp",
+        ".iso"
+      ]
+    },
+    "ps3": {
+      "emulator": "rpcs3",
+      "packaged": true,
+      "args": [
+        "--no-gui",
+        "{rom}"
+      ],
+      "extensions": [
+        ".bin",
+        ".self",
+        ".elf",
+        ""
+      ],
+      "needs_firmware": "ps3"
+    },
+    "xbox360": {
+      "emulator": "xenia",
+      "packaged": false,
+      "args": [
+        "{rom}"
+      ],
+      "extensions": [
+        ".xex"
+      ],
+      "status": "go/no-go pending"
+    },
+    "switch": {
+      "emulator": "switch-emu",
+      "packaged": false,
+      "args": [
+        "{rom}"
+      ],
+      "extensions": [
+        ".nsp",
+        ".xci",
+        ".nro"
+      ],
+      "status": "go/no-go pending",
+      "needs_keys": true
+    }
   }
 }

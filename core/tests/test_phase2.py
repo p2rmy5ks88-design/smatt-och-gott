@@ -283,3 +283,41 @@ def test_launch_checks_bios(tmp_path, monkeypatch):
     (layout.bios / "ps2").mkdir()
     (layout.bios / "ps2" / "bios.BIN").write_bytes(b"x")
     assert launcher.plan(ps2).ok
+
+
+# --- Dolphin and PPSSPP ------------------------------------------------------
+
+def test_write_dolphin(tmp_path):
+    layout = Layout(tmp_path / "home")
+    folder = tmp_path / "dolphin-emu"
+    (folder).mkdir()
+    (folder / "Dolphin.ini").write_text("[Display]\nFullscreen = False\nRenderToMain = True\n")
+    configs.write_dolphin(layout, folder)
+    main = (folder / "Dolphin.ini").read_text()
+    assert "Fullscreen = True" in main and "RenderToMain = True" in main
+    assert f"ISOPath0 = {layout.roms / 'gc'}" in main and "Enabled = False" in main
+    pad = (folder / "GCPadNew.ini").read_text()
+    assert "[GCPad1]" in pad and "Device = SDL/0/Steam Virtual Gamepad" in pad
+    assert "Buttons/A = `Button S`" in pad
+    assert "Extension = Nunchuk" in (folder / "WiimoteNew.ini").read_text()
+    assert "General/Exit = `Back` & `Start`" in (folder / "Hotkeys.ini").read_text()
+
+
+def test_ppsspp_assets_copied_once(tmp_path):
+    layout = Layout(tmp_path / "home")
+    src = tmp_path / "assets"
+    (src / "flash0" / "font").mkdir(parents=True)
+    (src / "ppge_atlas.zim").write_bytes(b"x")
+    assert configs.install_ppsspp_assets(layout, src)
+    assert (layout.bios / "PPSSPP" / "ppge_atlas.zim").exists()
+    (layout.bios / "PPSSPP" / "ppge_atlas.zim").write_bytes(b"user changed")
+    configs.install_ppsspp_assets(layout, src)
+    assert (layout.bios / "PPSSPP" / "ppge_atlas.zim").read_bytes() == b"user changed"
+    assert not configs.install_ppsspp_assets(Layout(tmp_path / "h2"), tmp_path / "missing")
+
+
+def test_backups_cover_dolphin_saves(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    extras = configs.extra_save_dirs()
+    assert extras["gamecube-memcards"] == tmp_path / "data" / "dolphin-emu" / "GC"
+    assert "wii-saves" in extras and "ps3-savedata" in extras

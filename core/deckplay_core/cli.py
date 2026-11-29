@@ -167,8 +167,10 @@ def _apply_configs(layout: Layout) -> dict:
     path = configs.write_retroarch(layout, player_order=order)
     rpcs3 = configs.write_rpcs3(layout)
     pcsx2 = configs.write_pcsx2(layout)
+    dolphin = configs.write_dolphin(layout)
+    configs.install_ppsspp_assets(layout)
     return {"retroarch_cfg": str(path), "rpcs3_cfg": str(rpcs3), "pcsx2_ini": str(pcsx2),
-            "player_order": order}
+            "dolphin_ini": str(dolphin), "player_order": order}
 
 
 def cmd_configure(args, layout: Layout) -> int:
@@ -378,7 +380,7 @@ def cmd_launch(args, layout: Layout) -> int:
         return 0 if plan.ok else 3
     for note in plan.notes:
         print(note, file=sys.stderr)
-    if plan.command[0] in ("retroarch", "rpcs3", "pcsx2-qt") and not args.safe:
+    if plan.command[0] in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui") and not args.safe:
         _apply_configs(layout)  # picks up a controller plugged in since last time
     record_play(layout, args.rom)
     return Launcher.run(plan)

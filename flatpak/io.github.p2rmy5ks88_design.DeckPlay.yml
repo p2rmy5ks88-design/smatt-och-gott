@@ -1,6 +1,6 @@
 # DeckPlay Flatpak.
 # Launcher (Godot) + core service + RetroArch with cores (NES, SNES, GB/GBC, GBA,
-# Mega Drive/Sega CD, N64, PS1) + PCSX2 (PS2) + RPCS3 (PS3).
+# Mega Drive/Sega CD, N64, PS1, DS, PSP) + Dolphin (GameCube/Wii) + PCSX2 (PS2) + RPCS3 (PS3).
 # Build the launcher first: see flatpak/README.md (CI does this automatically).
 # Every emulator source is pinned to an exact commit or checksum.
 app-id: io.github.p2rmy5ks88_design.DeckPlay
@@ -129,6 +129,64 @@ modules:
       - type: git
         url: https://github.com/libretro/mupen64plus-libretro-nx.git
         commit: 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+
+  - name: libretro-desmume   # Nintendo DS (GPL-2.0), no BIOS needed
+    buildsystem: simple
+    build-options:
+      env:
+        CFLAGS: -DDECKPLAY_NO_PCAP
+        CXXFLAGS: -DDECKPLAY_NO_PCAP
+    build-commands:
+      # Use DeSmuME's own no-Wi-Fi mode (no libpcap needed; DS Wi-Fi is offline anyway)
+      - sed -i 's/|| defined(__EMSCRIPTEN__) || defined(WEBOS)/|| defined(__EMSCRIPTEN__) || defined(WEBOS) || defined(DECKPLAY_NO_PCAP)/' desmume/src/wifi.cpp
+      - sed -i 's/LIBS := -lpthread -lGL -lpcap/LIBS := -lpthread -lGL/' desmume/src/frontend/libretro/Makefile.libretro
+      - make -C desmume/src/frontend/libretro -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm644 desmume/src/frontend/libretro/desmume_libretro.so /app/lib/libretro/desmume_libretro.so
+    sources:
+      - type: git
+        url: https://github.com/libretro/desmume.git
+        commit: 95b4d798731caa809125b6c3c11d17cc332ff6ef
+
+  - name: ppsspp-libretro   # PSP (GPL-2.0+), built from PPSSPP's own release as a RetroArch core
+    only-arches: [x86_64]
+    buildsystem: simple
+    build-commands:
+      - >-
+        cmake -B build -DCMAKE_BUILD_TYPE=Release -DLIBRETRO=ON -DUSE_SYSTEM_FFMPEG=OFF
+        -DUSE_DISCORD=OFF -DUSE_MINIUPNPC=OFF -DUNITTEST=OFF -DHEADLESS=OFF
+      - cmake --build build -j${FLATPAK_BUILDER_N_JOBS} --target ppsspp_libretro
+      - install -Dm644 "$(find build -name ppsspp_libretro.so | head -n1)" /app/lib/libretro/ppsspp_libretro.so
+      - mkdir -p /app/share/libretro/ppsspp && cp -r assets/. /app/share/libretro/ppsspp/
+    sources:
+      - type: git
+        url: https://github.com/hrydgard/ppsspp.git
+        tag: v1.20.4
+        commit: fa50bb1976065c4f8b1b47af227d367fe9771555
+
+  # --- Dolphin: GameCube / Wii (GPL-2.0+). The "nogui" build: DeckPlay launches games
+  # directly, so Dolphin's own Qt window isn't needed.
+  - name: dolphin
+    only-arches: [x86_64]
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DENABLE_QT=OFF
+      - -DENABLE_NOGUI=ON
+      - -DENABLE_TESTS=OFF
+      - -DENABLE_AUTOUPDATE=OFF
+      - -DENABLE_ANALYTICS=OFF
+      - -DUSE_DISCORD_PRESENCE=OFF
+      - -DENABLE_LLVM=OFF
+      - -DENABLE_CLI_TOOL=OFF
+      - -DENABLE_BLUEZ=OFF
+      - -DUSE_UPNP=OFF
+      - -DDISTRIBUTOR=DeckPlay
+    sources:
+      - type: git
+        url: https://github.com/dolphin-emu/dolphin.git
+        tag: 2609b
+        commit: 3a5b3743b18da3e8f04cbc44f20dc50fbd3a9ef3
 
   # --- PCSX2: PS2. Official Linux build, unpacked from its AppImage ------------
   - name: pcsx2

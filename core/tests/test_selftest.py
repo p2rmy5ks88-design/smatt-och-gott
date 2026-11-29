@@ -26,6 +26,14 @@ def _env(tmp_path):
         b.parent.mkdir(parents=True)
         b.write_bytes(b"")
         os.environ[env] = str(tmp_path / folder)
+    ppsspp = tmp_path / "ppsspp"
+    ppsspp.mkdir()
+    (ppsspp / "ppge_atlas.zim").write_bytes(b"x")
+    os.environ["DECKPLAY_PPSSPP_ASSETS"] = str(ppsspp)
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui", "rclone"):
+        (bindir / exe).write_bytes(b"")
     auto = tmp_path / "autoconfig" / "udev"
     auto.mkdir(parents=True)
     (auto / "Microsoft X-Box 360 pad.cfg").write_text("x")
@@ -41,7 +49,7 @@ def test_all_checks_pass_with_working_emulators(tmp_path, monkeypatch):
         calls.append(cmd)
         return subprocess.CompletedProcess(cmd, 0, "RPCS3 v0.0.43\n", "")
 
-    checks = run_selftest(Layout(tmp_path / "home"), which=lambda n: "/app/bin/" + n,
+    checks = run_selftest(Layout(tmp_path / "home"), which=lambda n: str(tmp_path / "bin" / n),
                           run=run, libretro_dir=lib, autoconfig_dir=auto)
     assert as_dict(checks)["ok"], [c for c in checks if not c.ok]
     ra = next(c for c in calls if c[0] == "retroarch")
@@ -56,7 +64,7 @@ def test_failures_are_reported(tmp_path, monkeypatch):
     def run(cmd, **kw):
         return subprocess.CompletedProcess(cmd, 1, "", "core crashed")
 
-    checks = run_selftest(Layout(tmp_path / "home"), which=lambda n: "/app/bin/" + n,
+    checks = run_selftest(Layout(tmp_path / "home"), which=lambda n: str(tmp_path / "bin" / n),
                           run=run, libretro_dir=lib, autoconfig_dir=auto)
     failed = {c.name for c in checks if not c.ok}
     assert "RetroArch boots an NES program" in failed and "rpcs3 starts" in failed

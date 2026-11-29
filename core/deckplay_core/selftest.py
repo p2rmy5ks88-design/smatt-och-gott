@@ -68,11 +68,14 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
         return checks
 
     # Emulators and data that ship in the package
-    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "rclone"):
+    for exe in ("retroarch", "rpcs3", "pcsx2-qt", "dolphin-emu-nogui", "rclone"):
         path = which(exe)
         checks.append(Check(f"{exe} installed", path is not None, path or "not found"))
     core = Path(libretro_dir) / "fceumm_libretro.so"
     checks.append(Check("NES core (fceumm)", core.is_file(), str(core)))
+    ppsspp = Path(os.environ.get("DECKPLAY_PPSSPP_ASSETS", "/app/share/libretro/ppsspp"))
+    checks.append(Check("PSP support files", (ppsspp / "ppge_atlas.zim").is_file()
+                        or any(ppsspp.glob("*.zim")), str(ppsspp)))
     profiles = Path(autoconfig_dir) / "udev"
     count = len(list(profiles.glob("*.cfg"))) if profiles.is_dir() else 0
     checks.append(Check("Controller profiles", count > 0, f"{count} profiles in {profiles}"))
@@ -102,13 +105,16 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
             continue
         checks.append(library_check(f"Core {so}", path, None, run))
 
-    # Standalone emulators unpacked from their official builds
+    # Standalone emulators (unpacked official builds, or built from source into /app)
     for exe, folder, binary, probe in STANDALONE:
         if not which(exe):
             continue
-        appdir = Path(os.environ.get(f"DECKPLAY_{exe.upper().replace('-', '_')}_DIR", folder))
-        checks.append(library_check(f"{exe} libraries", appdir / "usr" / "bin" / binary,
-                                    appdir / "usr" / "lib", run))
+        if folder is None:
+            bin_path, libdir = Path(which(exe)), None
+        else:
+            appdir = Path(os.environ.get(f"DECKPLAY_{exe.upper().replace('-', '_')}_DIR", folder))
+            bin_path, libdir = appdir / "usr" / "bin" / binary, appdir / "usr" / "lib"
+        checks.append(library_check(f"{exe} libraries", bin_path, libdir, run))
         if has_display():  # on the Deck: really start it
             code, out = _run([exe, probe], run=run)
             first = next((line for line in out.splitlines() if line.strip()), "")
@@ -121,6 +127,7 @@ def run_selftest(layout: Layout, which=shutil.which, run=subprocess.run,
 STANDALONE = [
     ("rpcs3", "/app/rpcs3", "rpcs3", "--version"),
     ("pcsx2-qt", "/app/pcsx2", "pcsx2-qt", "-help"),
+    ("dolphin-emu-nogui", None, "dolphin-emu-nogui", "--version"),
 ]
 LOADER = "/lib64/ld-linux-x86-64.so.2"
 

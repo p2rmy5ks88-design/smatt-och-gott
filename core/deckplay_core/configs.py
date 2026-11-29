@@ -285,6 +285,106 @@ def write_pcsx2(layout: Layout, path: Path | None = None) -> Path:
     return path
 
 
+# --- Dolphin (GameCube / Wii) ------------------------------------------------------
+# Controller names are SDL's (Steam Input presents the Deck as "Steam Virtual Gamepad").
+# Verify on a Deck: docs/decisions/0004-dolphin.md.
+
+def data_home() -> Path:
+    env = os.environ.get("XDG_DATA_HOME")
+    return Path(env) if env else Path.home() / ".local" / "share"
+
+
+def dolphin_config_dir() -> Path:
+    return config_home() / "dolphin-emu"
+
+
+DOLPHIN_DEVICE = "SDL/0/Steam Virtual Gamepad"
+
+DOLPHIN_GCPAD = {
+    "Device": DOLPHIN_DEVICE,
+    "Buttons/A": "`Button S`", "Buttons/B": "`Button W`", "Buttons/X": "`Button E`",
+    "Buttons/Y": "`Button N`", "Buttons/Z": "`Shoulder R`", "Buttons/Start": "`Start`",
+    "Main Stick/Up": "`Left Y-`", "Main Stick/Down": "`Left Y+`",
+    "Main Stick/Left": "`Left X-`", "Main Stick/Right": "`Left X+`",
+    "C-Stick/Up": "`Right Y-`", "C-Stick/Down": "`Right Y+`",
+    "C-Stick/Left": "`Right X-`", "C-Stick/Right": "`Right X+`",
+    "Triggers/L": "`Trigger L`", "Triggers/R": "`Trigger R`",
+    "Triggers/L-Analog": "`Trigger L`", "Triggers/R-Analog": "`Trigger R`",
+    "D-Pad/Up": "`Pad N`", "D-Pad/Down": "`Pad S`", "D-Pad/Left": "`Pad W`", "D-Pad/Right": "`Pad E`",
+    "Rumble/Motor": "`Motor`",
+}
+
+# Wii Remote + Nunchuk: right stick points at the screen, R2 = B (trigger), L2 = Z.
+DOLPHIN_WIIMOTE = {
+    "Device": DOLPHIN_DEVICE, "Source": "1", "Extension": "Nunchuk",
+    "Buttons/A": "`Button S`", "Buttons/B": "`Trigger R`", "Buttons/1": "`Button W`",
+    "Buttons/2": "`Button N`", "Buttons/-": "`Back`", "Buttons/+": "`Start`",
+    "Buttons/Home": "`Thumb R`",
+    "D-Pad/Up": "`Pad N`", "D-Pad/Down": "`Pad S`", "D-Pad/Left": "`Pad W`", "D-Pad/Right": "`Pad E`",
+    "IR/Up": "`Right Y-`", "IR/Down": "`Right Y+`", "IR/Left": "`Right X-`", "IR/Right": "`Right X+`",
+    "Shake/X": "`Button E`", "Shake/Y": "`Button E`", "Shake/Z": "`Button E`",
+    "Nunchuk/Buttons/C": "`Shoulder L`", "Nunchuk/Buttons/Z": "`Trigger L`",
+    "Nunchuk/Stick/Up": "`Left Y-`", "Nunchuk/Stick/Down": "`Left Y+`",
+    "Nunchuk/Stick/Left": "`Left X-`", "Nunchuk/Stick/Right": "`Left X+`",
+    "Rumble/Motor": "`Motor`",
+}
+
+DOLPHIN_HOTKEYS = {
+    "Device": DOLPHIN_DEVICE,
+    "General/Exit": "`Back` & `Start`",
+    "Save State/Save to Selected Slot": "`Back` & `Shoulder R`",
+    "Load State/Load from Selected Slot": "`Back` & `Shoulder L`",
+    "Emulation Speed/Disable Emulation Speed Limit": "`Back` & `Button N`",
+    "General/Take Screenshot": "`Back` & `Button E`",
+}
+
+
+def write_dolphin(layout: Layout, folder: Path | None = None) -> Path:
+    folder = folder or dolphin_config_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    for d in (layout.roms / "gc", layout.roms / "wii"):
+        d.mkdir(parents=True, exist_ok=True)
+    main = folder / "Dolphin.ini"
+    text = main.read_text() if main.exists() else ""
+    for section, key, value in [
+        ("General", "ISOPaths", "2"), ("General", "ISOPath0", str(layout.roms / "gc")),
+        ("General", "ISOPath1", str(layout.roms / "wii")),
+        ("Interface", "ConfirmStop", "False"), ("Display", "Fullscreen", "True"),
+        ("Core", "SIDevice0", "6"),                       # standard GameCube controller
+        ("Analytics", "PermissionAsked", "True"), ("Analytics", "Enabled", "False"),
+        ("AutoUpdate", "UpdateTrack", ""),
+    ]:
+        text = set_ini_key(text, section, key, value)
+    _atomic_write(main, text)
+    for name, section, values in (("GCPadNew.ini", "GCPad1", DOLPHIN_GCPAD),
+                                  ("WiimoteNew.ini", "Wiimote1", DOLPHIN_WIIMOTE),
+                                  ("Hotkeys.ini", "Hotkeys", DOLPHIN_HOTKEYS)):
+        path = folder / name
+        text = path.read_text() if path.exists() else ""
+        for k, v in values.items():
+            text = set_ini_key(text, section, k, v)
+        _atomic_write(path, text)
+    return main
+
+
+# --- PPSSPP (PSP): its fonts and UI files must sit in RetroArch's system folder ----
+
+def install_ppsspp_assets(layout: Layout, source: Path | None = None) -> bool:
+    source = source or Path(os.environ.get("DECKPLAY_PPSSPP_ASSETS", "/app/share/libretro/ppsspp"))
+    dest = layout.bios / "PPSSPP"
+    if not source.is_dir():
+        return False
+    if (dest / ".deckplay-assets").exists():
+        return True
+    import shutil
+    shutil.copytree(source, dest, dirs_exist_ok=True)
+    (dest / ".deckplay-assets").write_text("copied by DeckPlay")
+    return True
+
+
 def extra_save_dirs() -> dict[str, Path]:
     """Emulator save folders outside ~/DeckPlay that backups must include."""
-    return {"ps3-savedata": rpcs3_dir() / "dev_hdd0" / "home" / "00000001" / "savedata"}
+    dolphin = data_home() / "dolphin-emu"
+    return {"ps3-savedata": rpcs3_dir() / "dev_hdd0" / "home" / "00000001" / "savedata",
+            "gamecube-memcards": dolphin / "GC",
+            "wii-saves": dolphin / "Wii" / "title"}
