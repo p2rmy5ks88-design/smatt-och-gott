@@ -13,6 +13,8 @@ const MUTED := Color("9AA3B2")
 const OK := Color("5FD39A")
 const WARN := Color("FFB020")
 const DEFAULT_ACCENT := Color("4CC2FF")
+const BODY_FONT := preload("res://fonts/Inter-Variable.ttf")      # SIL OFL 1.1
+const HEADING_FONT := preload("res://fonts/SpaceGrotesk-Bold.ttf")  # SIL OFL 1.1
 
 const SYSTEMS := {
 	"nes": ["NES", "NES", Color("3B1E1E"), Color("7A3A3A")],
@@ -60,6 +62,7 @@ static func focus_ring(accent: Color, radius: int = 18) -> StyleBoxFlat:
 
 static func build_theme(accent: Color) -> Theme:
 	var t := Theme.new()
+	t.default_font = BODY_FONT
 	t.default_font_size = 18
 	t.set_color("font_color", "Label", TEXT)
 
@@ -88,9 +91,7 @@ static func label(text: String, size: int = 18, color: Color = TEXT, bold: bool 
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	if bold:
-		var f := SystemFont.new()
-		f.font_weight = 700
-		l.add_theme_font_override("font", f)
+		l.add_theme_font_override("font", HEADING_FONT)
 	return l
 
 

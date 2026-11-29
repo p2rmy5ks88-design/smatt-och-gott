@@ -18,6 +18,7 @@ separate programs or RetroArch cores loaded at runtime.
 | RPCS3 0.0.43 | PlayStation 3 | GPL-2.0 | github.com/RPCS3/rpcs3 |
 | Godot 4.7.2 (export template) | Launcher | MIT | github.com/godotengine/godot |
 | rclone 1.76.0 | Cloud saves | MIT | github.com/rclone/rclone |
+| Inter 4.1, Space Grotesk | Launcher fonts | SIL OFL 1.1 | github.com/rsms/inter, github.com/floriankarsten/space-grotesk |
 
 **Consequence of the non-commercial cores:** DeckPlay must stay free. It can't be sold
 or bundled with something sold while Snes9x and Genesis Plus GX are included. If that

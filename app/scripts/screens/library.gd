@@ -41,8 +41,8 @@ func setup(core_node: Node, accent_color: Color) -> void:
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(heading)
 	search = LineEdit.new()
-	search.placeholder_text = "Search  (Steam + X for keyboard)"
-	search.custom_minimum_size.x = 300
+	search.placeholder_text = "Search (Steam+X)"
+	search.custom_minimum_size.x = 220
 	search.clear_button_enabled = true
 	search.add_theme_stylebox_override("normal", Style.box(Style.RAISED, 12, 12))
 	search.add_theme_stylebox_override("focus", Style.focus_ring(accent, 14))
@@ -51,7 +51,7 @@ func setup(core_node: Node, accent_color: Color) -> void:
 		_fill_grid())
 	top.add_child(search)
 	steam_button = Button.new()
-	steam_button.text = "Add to Steam library"
+	steam_button.text = "Add to Steam"
 	steam_button.pressed.connect(sync_steam)
 	top.add_child(steam_button)
 
@@ -123,7 +123,7 @@ func _fill_grid() -> void:
 		if query != "" and not str(g.get("title", "")).to_lower().contains(query):
 			continue
 		var t := Tile.new()
-		t.setup(g, Vector2(174, 174))
+		t.setup(g, Vector2(156, 156))
 		t.chosen.connect(func(game: Dictionary) -> void: open_game.emit(game))
 		grid.add_child(t)
 		tiles.append(t)
@@ -158,7 +158,7 @@ func sync_steam() -> void:
 	steam_button.text = "Adding…"
 	var r: Dictionary = await core.steam_sync()
 	steam_button.disabled = false
-	steam_button.text = "Add to Steam library"
+	steam_button.text = "Add to Steam"
 	if r.get("ok", false):
 		var n := 0
 		for a in r.get("accounts", []):

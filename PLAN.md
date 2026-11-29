@@ -111,7 +111,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ### Phase 3 — Launcher UI (week 6–12, overlaps Phase 2)
 - [x] Design mockups: home, library, game page, first-run BIOS step, Decky panel (design canvas)
-- [ ] Design system: colors, type, focus states (must be readable at 7" and on a TV)
+- [x] Design system: colors, Inter + Space Grotesk (OFL, bundled), thick focus outline; screenshots in docs/screenshots
 - [~] First-run wizard: BIOS & firmware step built in Godot (scan + Sony download). Storage, Steam sync, cloud sync steps to do
 - [x] Library: grid, console filter, recently played, favorites (Y), search
 - [ ] Artwork scraper (ScreenScraper / SteamGridDB, with user's own API key)

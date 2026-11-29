@@ -65,9 +65,10 @@ func refresh() -> void:
 	var decky := _section("Decky panel", "Lets the DeckPlay panel in the Quick Access menu (•••) save, load and quit RetroArch games. "
 		+ "When on, RetroArch also accepts these commands from other devices on your Wi-Fi.")
 	network_toggle = CheckButton.new()
-	network_toggle.text = "In-game buttons in the Decky panel"
 	network_toggle.button_pressed = bool(values.get("retroarch_network_commands", false))
+	network_toggle.text = "In-game buttons in the Decky panel:  " + ("On" if network_toggle.button_pressed else "Off")
 	network_toggle.toggled.connect(func(on: bool) -> void:
+		network_toggle.text = "In-game buttons in the Decky panel:  " + ("On" if on else "Off")
 		var r: Dictionary = core.run_json(["settings", "retroarch_network_commands", "on" if on else "off"])
 		if not r.get("ok", false):
 			message.emit("Settings", str(r.get("error", "Couldn't change the setting"))))
@@ -87,7 +88,9 @@ func refresh() -> void:
 		ra_user = _field(ra, "Username", false)
 		ra_pass = _field(ra, "Password", true)
 		ra_hardcore = CheckButton.new()
-		ra_hardcore.text = "Hardcore mode (no save states, more points)"
+		ra_hardcore.text = "Hardcore mode (no save states, more points):  Off"
+		ra_hardcore.toggled.connect(func(on: bool) -> void:
+			ra_hardcore.text = "Hardcore mode (no save states, more points):  " + ("On" if on else "Off"))
 		ra.add_child(ra_hardcore)
 		_button(ra, "Sign in", sign_in)
 
